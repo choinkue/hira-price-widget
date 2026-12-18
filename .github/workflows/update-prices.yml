@@ -1,0 +1,80 @@
+name: update-prices
+
+# 매월 1일 09:00(KST) = 00:00(UTC)에 가격 데이터를 갱신하고 GitHub Pages 로 배포한다.
+# 수동 실행(workflow_dispatch)과 main 푸시(코드 수정 시 재배포)도 지원한다.
+on:
+  schedule:
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "데이터 생성 모드 (auto = api → csv → sample)"
+        type: choice
+        default: auto
+        options: [auto, api, csv, sample]
+  push:
+    branches: [main]
+    paths: [widget.html, widget.js, data/**, scripts/**, .github/workflows/update-prices.yml]
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # data/prices.json 커밋용
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # push 이벤트에서는 데이터를 새로 만들지 않고 저장소의 prices.json 을 그대로 배포한다.
+      - name: Build prices.json
+        if: github.event_name != 'push'
+        env:
+          HIRA_API_KEY: ${{ secrets.HIRA_API_KEY }} # 없으면 csv → sample 로 자동 fallback
+          MODE: ${{ github.event.inputs.mode || 'auto' }}
+        run: python3 scripts/build_prices.py --mode "$MODE"
+
+      - name: Commit updated prices.json
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prices.json
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "chore: update prices.json ($(date -u +%Y-%m-%d))"
+            git push
+          fi
+
+      # 비밀/스크립트가 섞이지 않도록 배포 대상 3개 파일만 복사
+      - name: Assemble site
+        run: |
+          mkdir -p _site/data
+          cp widget.html widget.js _site/
+          cp data/prices.json _site/data/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

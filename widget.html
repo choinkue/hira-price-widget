@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>내과 비급여 시세 조회</title>
+<style>
+:root{--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--bg:#f8fafc;--brand:#0f766e;--brand-soft:#ccfbf1;--up:#b45309;--up-bg:#fef3c7;--down:#047857;--down-bg:#d1fae5;--eq:#4b5563;--eq-bg:#f3f4f6}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}
+#app{max-width:520px;margin:0 auto;padding:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+h1{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+h1 i{font-style:normal;background:var(--brand);color:#fff;border-radius:6px;padding:0 6px;font-size:12px;line-height:20px}
+.sel{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.sel .f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sel .f.wide{grid-column:1/-1}
+label{font-size:11px;color:var(--mute);font-weight:600}
+select{width:100%;min-width:0;height:40px;border:1px solid #d1d5db;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink);font:inherit;font-size:14px;text-overflow:ellipsis}
+select:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+select:disabled{background:var(--bg);color:#9ca3af}
+.warn{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--up-bg);color:#78350f;font-size:12px}
+.warn[hidden]{display:none}
+.res{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg)}
+.reg{font-size:12px;color:var(--mute)}
+.avg{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:2px 0 8px}
+.avg b{font-size:28px;line-height:1.2;letter-spacing:-.5px}
+.avg span{font-size:12px;color:var(--mute)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.up{background:var(--up-bg);color:var(--up)}
+.badge.down{background:var(--down-bg);color:var(--down)}
+.badge.eq{background:var(--eq-bg);color:var(--eq)}
+.bar{position:relative;height:8px;border-radius:4px;background:#e5e7eb;margin:14px 4px 6px}
+.bar .span{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--brand-soft)}
+.bar .mk{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;margin-left:-2px}
+.bar .mk.a{background:var(--brand)}
+.bar .mk.n{background:#9ca3af;width:2px;margin-left:-1px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--mute);margin:0 4px 8px}
+.legend s{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;text-decoration:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 2px;min-width:0}
+.stats dt{font-size:11px;color:var(--mute)}
+.stats dd{margin:0;font-weight:700;font-size:13px;white-space:nowrap}
+.meta{margin:8px 0 0;font-size:12px;color:var(--mute)}
+.foot{margin:10px 2px 0;font-size:11px;color:var(--mute);line-height:1.6}
+.foot b{color:var(--ink);font-weight:600}
+.err{padding:16px;text-align:center;color:#b91c1c}
+@media (max-width:359px){.sel{grid-template-columns:1fr}.avg b{font-size:24px}.stats dd{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="card">
+    <h1><i>내과</i>비급여 시세 조회</h1>
+    <div class="sel">
+      <div class="f wide"><label for="item">① 항목</label><select id="item" aria-label="항목"></select></div>
+      <div class="f"><label for="sido">② 시/도</label><select id="sido" aria-label="시도"></select></div>
+      <div class="f"><label for="sgg">③ 시/군/구</label><select id="sgg" aria-label="시군구"></select></div>
+    </div>
+    <p id="sample-banner" class="warn" hidden>⚠️ <b>샘플(추정) 데이터</b>입니다. 실제 심평원 수집값이 아니며 참고용 가격대입니다.</p>
+    <div class="res" aria-live="polite">
+      <div class="reg" id="region">불러오는 중…</div>
+      <div class="avg"><b id="avg">-</b><span>평균가</span><em id="diff" class="badge eq" style="font-style:normal">-</em></div>
+      <div class="bar" id="bar"><div class="span" id="span"></div><div class="mk n" id="mkn" title="전국 평균"></div><div class="mk a" id="mka" title="평균"></div></div>
+      <div class="legend"><span><s style="background:var(--brand)"></s>평균</span><span><s style="background:#9ca3af"></s>전국 평균</span></div>
+      <dl class="stats" style="margin:0">
+        <div><dt>최저가</dt><dd id="min">-</dd></div>
+        <div><dt>평균가</dt><dd id="avg2">-</dd></div>
+        <div><dt>최고가</dt><dd id="max">-</dd></div>
+      </dl>
+      <p class="meta" id="unit"></p>
+      <p class="meta" id="n"></p>
+    </div>
+    <p class="foot"><b>기준일</b> <span id="asof">-</span> · <b>출처</b> <span id="source">-</span><br><span id="note"></span></p>
+  </div>
+</div>
+<script src="widget.js"></script>
+</body>
+</html>
