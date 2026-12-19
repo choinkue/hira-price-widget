@@ -1,0 +1,102 @@
+name: pages
+
+# GitHub Pages 배포 전용 워크플로.
+#   - push(main): 위젯·데이터·고정 페이지(pages/) 가 바뀌면 즉시 재배포
+#   - workflow_call: update-prices.yml 이 데이터를 갱신한 직후 호출 (봇 커밋은 push 트리거를 발생시키지 않으므로)
+#   - workflow_dispatch: 수동 재배포
+#
+# 최초 1회: Settings → Pages → Build and deployment → Source 를 "GitHub Actions" 로 설정해야 한다.
+# (설정 전에는 configure-pages 가 "Get Pages site failed ... Not Found" 로 실패한다.)
+on:
+  push:
+    branches: [main]
+    paths:
+      - widget.html
+      - widget.js
+      - data/**
+      - pages/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "배포할 git ref (update-prices 가 방금 커밋한 최신 데이터를 가져오기 위해 전달)"
+        type: string
+        required: false
+        default: ""
+
+# 배포끼리 직렬화. 실행 중인 배포는 취소하지 않는다(중간에 끊기면 Pages 가 반쯤 갱신될 수 있음).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 위젯이 읽을 수 없는 prices.json 을 배포하면 위젯 전체가 멈춘다 → 깨졌으면 샘플로 대체해서라도 배포한다.
+      - name: Ensure data/prices.json is valid
+        run: |
+          if python3 scripts/build_prices.py --check; then
+            exit 0
+          fi
+          echo "::warning::data/prices.json 이 유효하지 않아 샘플 데이터로 대체해 배포합니다."
+          python3 scripts/build_prices.py --mode sample
+          python3 scripts/build_prices.py --check
+
+      # 고정 페이지(약관·소개·편집원칙) 점검: 문제는 경고로만 알리고 배포는 막지 않는다.
+      - name: Check static pages (warn only)
+        continue-on-error: true
+        run: |
+          if [ -d pages ]; then
+            python3 tests/check_pages.py
+          else
+            echo "pages/ 없음 - 건너뜀"
+          fi
+
+      # 비밀/스크립트가 섞이지 않도록 배포 대상만 복사 (위젯 3개 파일 + 고정 페이지)
+      - name: Assemble site
+        run: |
+          mkdir -p _site/data
+          cp widget.html widget.js _site/
+          cp data/prices.json _site/data/
+          if [ -d pages ]; then
+            mkdir -p _site/pages
+            cp pages/*.html _site/pages/
+          fi
+          touch _site/.nojekyll
+          echo "### 배포 파일" >> "$GITHUB_STEP_SUMMARY"
+          (cd _site && find . -type f | sort | sed 's/^/- /') >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    # 기본 브랜치에서만 실제 배포한다. (다른 브랜치에서 수동 실행하면 build 검증까지만 수행)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

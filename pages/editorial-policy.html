@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편집·팩트체크 원칙 (YMYL 건강 정보) | 내과 건강노트</title>
+<meta name="description" content="내과 건강노트의 YMYL 건강 정보 편집 원칙, 근거 위계, 팩트체크 절차, 표현·안전·광고 원칙, 오류 정정 정책을 공개합니다.">
+<!-- 이 파일은 GitHub Pages 미리보기/보관용입니다. 원본(정식) 페이지는 티스토리 고정 페이지이므로 중복 색인을 막기 위해 noindex 로 둡니다.
+     티스토리에 붙여넣을 때는 아래 「복사 시작」 ~ 「복사 끝」 사이(<style> 과 <article>)만 HTML 편집 모드에 붙여넣으세요. -->
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#0f766e">
+</head>
+<body style="margin:0;background:#eef3f2">
+<!-- ▼▼▼ 복사 시작 ▼▼▼ -->
+<style>
+/* 내과 건강노트 고정 페이지 공통 스타일 — 모든 규칙은 .kh-page 안으로 한정되어 티스토리 스킨과 충돌하지 않습니다. */
+.kh-page{--kh-bg:#ffffff;--kh-fg:#1f2933;--kh-muted:#56636d;--kh-line:#dbe5e3;--kh-soft:#f3f8f7;
+  --kh-brand:#0f766e;--kh-brand-d:#0b5a54;--kh-brand-l:#e3f4f1;
+  --kh-info-bg:#eef6ff;--kh-info-line:#5b9bd5;--kh-info-fg:#16406b;
+  --kh-warn-bg:#fff8e6;--kh-warn-line:#e0a100;--kh-warn-fg:#6b4500;
+  --kh-danger-bg:#fef3f2;--kh-danger-line:#e5484d;--kh-danger-fg:#8a1f17;
+  --kh-ph-bg:#fff3a3;
+  box-sizing:border-box;max-width:800px;margin:0 auto;padding:clamp(16px,4vw,36px);
+  color:var(--kh-fg);background:var(--kh-bg);
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",system-ui,sans-serif;
+  font-size:16px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+.kh-page *,.kh-page *::before,.kh-page *::after{box-sizing:border-box}
+.kh-page a{color:var(--kh-brand-d);text-decoration:underline;text-underline-offset:2px}
+.kh-page a:hover{color:var(--kh-brand)}
+.kh-page :focus-visible{outline:3px solid #f5b800;outline-offset:2px;border-radius:3px}
+.kh-page p{margin:0 0 .9em}
+.kh-page strong{font-weight:700}
+
+/* 머리말 */
+.kh-page .kh-head{padding:0 0 1.2em;border-bottom:3px solid var(--kh-brand);margin-bottom:1.2em}
+.kh-page .kh-eyebrow{display:inline-block;margin:0 0 .6em;padding:.15em .75em;border-radius:999px;background:var(--kh-brand-l);
+  color:var(--kh-brand-d);font-size:.8125rem;font-weight:700;letter-spacing:.02em}
+.kh-page h1{margin:0 0 .45em;font-size:clamp(1.5rem,5.2vw,2.05rem);line-height:1.3;font-weight:800;letter-spacing:-.01em;color:#0d2f2c}
+.kh-page .kh-lead{margin:0 0 1em;font-size:1.0625rem;color:#2f3d46}
+.kh-page .kh-meta{display:flex;flex-wrap:wrap;gap:.4em .9em;margin:0;padding:0;list-style:none;font-size:.875rem;color:var(--kh-muted)}
+.kh-page .kh-meta li{margin:0}
+.kh-page .kh-meta b{color:var(--kh-fg)}
+
+/* 페이지 이동 */
+.kh-page .kh-nav{display:flex;flex-wrap:wrap;gap:.5em;margin:0 0 1.4em;padding:0;list-style:none}
+.kh-page .kh-nav a{display:block;padding:.45em .95em;border:1px solid var(--kh-line);border-radius:999px;background:#fff;
+  color:var(--kh-fg);font-size:.9375rem;font-weight:600;text-decoration:none;min-height:40px;line-height:1.6}
+.kh-page .kh-nav a:hover{border-color:var(--kh-brand);color:var(--kh-brand-d)}
+.kh-page .kh-nav a[aria-current="page"]{background:var(--kh-brand);border-color:var(--kh-brand);color:#fff}
+
+/* 목차 */
+.kh-page .kh-toc{margin:0 0 2em;padding:1em 1.2em;border:1px solid var(--kh-line);border-radius:12px;background:var(--kh-soft)}
+.kh-page .kh-toc>strong{display:block;margin-bottom:.4em;color:var(--kh-brand-d)}
+.kh-page .kh-toc ol{margin:0;padding-left:0;list-style:none;columns:2 260px;column-gap:2em}
+.kh-page .kh-toc li{margin:.15em 0;break-inside:avoid}
+
+/* 본문 */
+.kh-page .kh-sec{margin:0 0 2.2em;scroll-margin-top:72px}
+.kh-page h2{margin:0 0 .7em;padding:.1em 0 .1em .65em;border-left:5px solid var(--kh-brand);font-size:clamp(1.2rem,3.8vw,1.4rem);line-height:1.4;font-weight:800;color:#0d2f2c}
+.kh-page h3{margin:1.4em 0 .4em;font-size:1.0625rem;line-height:1.5;font-weight:700;color:var(--kh-brand-d)}
+.kh-page ul,.kh-page ol{margin:0 0 1em;padding-left:1.4em}
+.kh-page li{margin:.3em 0}
+.kh-page li>ul,.kh-page li>ol{margin:.3em 0 .3em}
+
+/* 강조 박스 */
+.kh-page .kh-box{margin:1.1em 0;padding:.9em 1.1em;border:1px solid;border-left-width:5px;border-radius:10px}
+.kh-page .kh-box>:last-child{margin-bottom:0}
+.kh-page .kh-box .kh-box-t{display:block;margin-bottom:.3em;font-weight:800}
+.kh-page .kh-box.info{background:var(--kh-info-bg);border-color:var(--kh-info-line);color:var(--kh-info-fg)}
+.kh-page .kh-box.warn{background:var(--kh-warn-bg);border-color:var(--kh-warn-line);color:var(--kh-warn-fg)}
+.kh-page .kh-box.danger{background:var(--kh-danger-bg);border-color:var(--kh-danger-line);color:var(--kh-danger-fg)}
+.kh-page .kh-box.ok{background:var(--kh-brand-l);border-color:var(--kh-brand);color:#0b4a45}
+
+/* 표 */
+.kh-page .kh-table-wrap{margin:1em 0 1.3em;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--kh-line);border-radius:10px}
+.kh-page .kh-table-wrap:focus-visible{outline-offset:0}
+.kh-page table{width:100%;min-width:560px;border-collapse:collapse;font-size:.9375rem;line-height:1.65}
+.kh-page caption{padding:.7em 1em;text-align:left;font-weight:700;color:var(--kh-brand-d);background:var(--kh-soft);border-bottom:1px solid var(--kh-line)}
+.kh-page th,.kh-page td{padding:.65em .9em;border-bottom:1px solid var(--kh-line);text-align:left;vertical-align:top}
+.kh-page thead th{background:var(--kh-soft);font-weight:700;white-space:nowrap}
+.kh-page tbody tr:last-child td,.kh-page tbody tr:last-child th{border-bottom:0}
+.kh-page tbody th{font-weight:700;background:#fafcfc;white-space:nowrap}
+.kh-page .kh-tag{display:inline-block;padding:.05em .55em;border-radius:6px;font-size:.8125rem;font-weight:800;white-space:nowrap}
+.kh-page .kh-tag.a{background:#d7f0e6;color:#0b5a3a}.kh-page .kh-tag.b{background:#dcebfa;color:#16406b}
+.kh-page .kh-tag.c{background:#fdf0cf;color:#6b4500}.kh-page .kh-tag.x{background:#fde1df;color:#8a1f17}
+.kh-page .kh-tag.ok{background:#d7f0e6;color:#0b5a3a}.kh-page .kh-tag.cond{background:#fdf0cf;color:#6b4500}.kh-page .kh-tag.no{background:#fde1df;color:#8a1f17}
+
+/* 카드 · 단계 · 점검표 */
+.kh-page .kh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.9em;margin:1em 0 1.3em;padding:0;list-style:none}
+.kh-page .kh-card{margin:0;padding:1em 1.1em;border:1px solid var(--kh-line);border-radius:12px;background:#fff}
+.kh-page .kh-card h3{margin:0 0 .3em;font-size:1rem}
+.kh-page .kh-card p{margin:0;font-size:.9375rem;color:#33424b}
+.kh-page .kh-card .kh-n{display:inline-flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;margin-bottom:.4em;border-radius:50%;
+  background:var(--kh-brand);color:#fff;font-size:.875rem;font-weight:800}
+.kh-page .kh-steps{counter-reset:kh-step;margin:1em 0 1.3em;padding:0;list-style:none}
+.kh-page .kh-steps>li{counter-increment:kh-step;position:relative;margin:0 0 .8em;padding:.8em 1em .8em 3.4em;border:1px solid var(--kh-line);border-radius:12px;background:#fff}
+.kh-page .kh-steps>li::before{content:counter(kh-step);position:absolute;left:.9em;top:.8em;width:1.8em;height:1.8em;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;background:var(--kh-brand);color:#fff;font-weight:800;font-size:.9rem}
+.kh-page .kh-steps>li>b{display:block;margin-bottom:.15em;color:#0d2f2c}
+.kh-page .kh-steps p{margin:0;font-size:.9375rem;color:#33424b}
+.kh-page .kh-check{margin:1em 0 1.3em;padding:0;list-style:none}
+.kh-page .kh-check li{position:relative;margin:0 0 .5em;padding:.55em .9em .55em 2.6em;border:1px solid var(--kh-line);border-radius:10px;background:#fff;font-size:.9375rem}
+.kh-page .kh-check li::before{content:"";position:absolute;left:.9em;top:.85em;width:1.05em;height:1.05em;border:2px solid var(--kh-brand);border-radius:4px;background:#fff}
+
+/* 빈칸(운영자가 채울 항목) — 눈에 띄게 표시. 채우면 mark 태그만 지우면 됩니다. */
+.kh-page .kh-ph{padding:.05em .4em;border-radius:5px;background:var(--kh-ph-bg);color:#5a4a00;font-weight:700;font-style:normal}
+
+/* 맺음말 */
+.kh-page .kh-foot{margin-top:2.4em;padding-top:1.2em;border-top:1px solid var(--kh-line);font-size:.875rem;color:var(--kh-muted)}
+.kh-page .kh-foot p{margin:0 0 .5em}
+.kh-page .kh-foot .kh-nav{margin:.8em 0 .6em}
+
+@media (max-width:480px){
+  .kh-page{font-size:15.5px;line-height:1.75}
+  .kh-page .kh-toc ol{columns:1}
+  .kh-page .kh-steps>li{padding-left:3em}
+}
+@media print{
+  .kh-page{max-width:none;padding:0;font-size:11pt}
+  .kh-page .kh-nav,.kh-page .kh-toc{display:none}
+  .kh-page .kh-table-wrap{overflow:visible}.kh-page table{min-width:0}
+  .kh-page .kh-box,.kh-page .kh-card,.kh-page .kh-steps>li,.kh-page .kh-check li{break-inside:avoid}
+  .kh-page a{color:inherit;text-decoration:none}
+}
+</style>
+<article class="kh-page" lang="ko">
+  <header class="kh-head">
+    <span class="kh-eyebrow">YMYL 편집 원칙 · 팩트체크</span>
+    <h1>편집·팩트체크 원칙</h1>
+    <p class="kh-lead">건강 정보는 독자의 건강과 안전에 직접 영향을 줍니다. 근거를 확인하고, 신중하게 쓰고, 틀리면 고치는 규칙을 공개합니다.</p>
+    <ul class="kh-meta">
+      <li><b>블로그</b> 내과 건강노트 (health-liver.tistory.com)</li>
+      <li><b>시행·최종 개정일</b> <time datetime="2026-12-19">2026-12-19</time></li>
+    </ul>
+  </header>
+
+  <ul class="kh-nav" aria-label="고정 페이지 이동">
+      <li><a href="about.html">블로그·운영자 소개</a></li>
+      <li><a href="editorial-policy.html" aria-current="page">편집·팩트체크 원칙</a></li>
+      <li><a href="terms.html">이용약관·의료 면책</a></li>
+    </ul>
+
+  <nav class="kh-toc" aria-label="목차">
+      <strong>목차</strong>
+      <ol>
+        <li><a href="#s1">1. 적용 범위와 목적</a></li>
+        <li><a href="#s2">2. 여덟 가지 핵심 원칙</a></li>
+        <li><a href="#s3">3. 근거의 위계</a></li>
+        <li><a href="#s4">4. 팩트체크 절차</a></li>
+        <li><a href="#s5">5. 표현 원칙</a></li>
+        <li><a href="#s6">6. 독자 안전 안내 원칙</a></li>
+        <li><a href="#s7">7. 독립성·광고·이해충돌</a></li>
+        <li><a href="#s8">8. 글에 표시하는 정보와 정기 재검토</a></li>
+        <li><a href="#s9">9. AI 도구 활용 고지</a></li>
+        <li><a href="#s10">10. 오류 정정 정책</a></li>
+        <li><a href="#s11">11. 게시 전 점검표</a></li>
+      </ol>
+    </nav>
+
+
+  <section class="kh-sec" id="s1">
+    <h2>1. 적용 범위와 목적</h2>
+    <p>건강 정보는 독자의 건강과 안전, 의료비 지출에 영향을 줄 수 있어 검색 분야에서 <strong>YMYL(Your Money or Your Life)</strong>로 분류되는 대표 영역입니다. 틀린 정보 하나가 치료 시기를 놓치게 하거나 불필요한 비용·위험으로 이어질 수 있으므로, 「내과 건강노트」는 일반 블로그보다 엄격한 편집 원칙을 스스로 정해 따릅니다.</p>
+    <ul>
+      <li><strong>적용 대상</strong>: 블로그의 모든 게시글, 고정 페이지, 비급여 시세 위젯, 그리고 댓글·문의에 대한 답변</li>
+      <li><strong>적용 시점</strong>: 새 글을 쓸 때뿐 아니라 기존 글을 고치거나 다시 검토할 때도 동일하게 적용합니다.</li>
+      <li>운영자 정보와 출처 등급은 <a href="about.html#s4">블로그·운영자 소개 4장</a>에서 확인할 수 있습니다.</li>
+    </ul>
+  </section>
+
+  <section class="kh-sec" id="s2">
+    <h2>2. 여덟 가지 핵심 원칙</h2>
+    <ul class="kh-grid">
+      <li class="kh-card"><span class="kh-n">1</span><h3>정확성</h3><p>수치·단위·대상·기준일을 원문과 대조해 쓰고, 확인되지 않은 내용은 쓰지 않습니다.</p></li>
+      <li class="kh-card"><span class="kh-n">2</span><h3>근거 중심</h3><p>주장에는 공식 출처를 붙이고, 근거의 강도에 맞는 표현만 사용합니다.</p></li>
+      <li class="kh-card"><span class="kh-n">3</span><h3>투명성</h3><p>작성자·검토일·주요 출처·광고 여부를 숨기지 않고 글에 표시합니다.</p></li>
+      <li class="kh-card"><span class="kh-n">4</span><h3>독립성</h3><p>광고·협찬이 내용과 결론을 바꾸지 못하게 하고, 병원·제품을 홍보하지 않습니다.</p></li>
+      <li class="kh-card"><span class="kh-n">5</span><h3>신중한 표현</h3><p>단정·과장·공포 조장을 하지 않고, 불확실한 부분은 불확실하다고 씁니다.</p></li>
+      <li class="kh-card"><span class="kh-n">6</span><h3>안전 우선</h3><p>병원에 가야 하는 신호와 응급 기준을 안내하고, 진료를 대체하려 하지 않습니다.</p></li>
+      <li class="kh-card"><span class="kh-n">7</span><h3>최신성</h3><p>지침이 바뀌면 글을 고치고, 최소 12개월마다 다시 검토합니다.</p></li>
+      <li class="kh-card"><span class="kh-n">8</span><h3>책임성</h3><p>오류 제보를 받으면 확인해 고치고, 의미가 달라진 수정은 이력을 남깁니다.</p></li>
+    </ul>
+  </section>
+
+  <section class="kh-sec" id="s3">
+    <h2>3. 근거의 위계</h2>
+    <p>같은 “연구 결과”라도 신뢰할 수 있는 정도는 다릅니다. 아래 순서로 근거의 강도를 구분하고, 낮은 단계의 근거로 높은 단계의 결론을 쓰지 않습니다.</p>
+    <div class="kh-table-wrap" role="region" aria-label="근거의 위계 표" tabindex="0">
+      <table>
+        <caption>근거의 위계와 활용 방식</caption>
+        <thead><tr><th scope="col">단계</th><th scope="col">근거 유형</th><th scope="col">글에서의 활용</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1</th><td>임상진료지침, 체계적 문헌고찰·메타분석</td><td>권고의 기본 근거. 지침의 발행 기관·연도를 표기</td></tr>
+          <tr><th scope="row">2</th><td>무작위 대조 시험(RCT)</td><td>효과를 설명할 때 사용. 대상·기간·한계를 함께 표기</td></tr>
+          <tr><th scope="row">3</th><td>코호트·환자-대조 등 관찰 연구</td><td>“관련이 있다”까지만 표현하고 인과관계로 쓰지 않음</td></tr>
+          <tr><th scope="row">4</th><td>증례 보고, 전문가 의견</td><td>보조 설명으로만 사용. 단독 근거로 쓰지 않음</td></tr>
+          <tr><th scope="row">5</th><td>동물·세포 실험</td><td>사람에게 같은 효과가 있다고 쓰지 않음</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="kh-sec" id="s4">
+    <h2>4. 팩트체크 절차</h2>
+    <ol class="kh-steps">
+      <li><b>주장을 쪼갭니다</b><p>글 속 문장을 “확인해야 할 주장”(수치, 기준, 효과, 부작용, 비용)으로 나눕니다.</p></li>
+      <li><b>출처를 모읍니다</b><p>각 주장마다 <a href="about.html#s4">출처 등급표</a>의 A·B등급 자료를 우선 찾고, 제외 대상 출처는 쓰지 않습니다.</p></li>
+      <li><b>원문과 대조합니다</b><p>수치·단위·연령·질환 범위를 원문에서 직접 확인합니다. 번역·요약본만 보고 쓰지 않습니다.</p></li>
+      <li><b>교차 확인합니다</b><p>핵심 주장은 독립된 출처로 한 번 더 확인합니다. 국내 기준과 해외 기준이 다르면 둘 다 적습니다.</p></li>
+      <li><b>표현을 점검합니다</b><p>근거의 강도보다 강하게 쓴 문장이 없는지, 5장의 금지 표현이 없는지 확인합니다.</p></li>
+      <li><b>점검표로 최종 확인 후 게시합니다</b><p>11장 점검표를 모두 통과해야 게시합니다. 하나라도 확인하지 못했다면 그 문장을 빼거나 게시를 미룹니다.</p></li>
+    </ol>
+  </section>
+
+  <section class="kh-sec" id="s5">
+    <h2>5. 표현 원칙</h2>
+    <div class="kh-table-wrap" role="region" aria-label="표현 원칙 표" tabindex="0">
+      <table>
+        <caption>쓰는 표현과 쓰지 않는 표현</caption>
+        <thead><tr><th scope="col">구분</th><th scope="col">이렇게 씁니다</th><th scope="col">쓰지 않습니다</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">효과·결과</th><td>“~할 수 있습니다”, “연구에서 ~로 보고되었습니다(대상·기간 표기)”</td><td>“완치”, “100%”, “기적”, “무조건”, “반드시 낫는다”</td></tr>
+          <tr><th scope="row">치료·약</th><td>“복용 전 의사·약사와 상의하세요”</td><td>“약을 끊어도 된다”, “병원 가지 말고 이렇게 하세요”</td></tr>
+          <tr><th scope="row">수치</th><td>기준일·대상·출처를 함께 표기</td><td>출처 없는 통계, 대상이 다른 수치의 비교</td></tr>
+          <tr><th scope="row">위험·부작용</th><td>가능성과 빈도를 균형 있게 설명</td><td>공포를 조장하는 문구, 근거 없는 “이것 때문에 암에 걸립니다”</td></tr>
+          <tr><th scope="row">건강기능식품·식품</th><td>“질병 치료 약이 아님”을 분명히 표기</td><td>질병의 예방·치료 효과가 있는 것처럼 보이는 표현</td></tr>
+          <tr><th scope="row">경험담</th><td>필요하면 “개인 사례이며 일반화할 수 없음”을 명시</td><td>후기를 근거처럼 사용</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>의료법상 의료광고 규제와 식품 등의 표시·광고 관련 법령을 염두에 두고, 질병 치료·예방 효능을 표방하거나 특정 기관·제품을 홍보하는 것으로 읽힐 수 있는 표현은 쓰지 않습니다.</p>
+  </section>
+
+  <section class="kh-sec" id="s6">
+    <h2>6. 독자 안전 안내 원칙</h2>
+    <ul>
+      <li>증상과 관련된 글에는 <strong>병원에 가야 하는 신호</strong>(예: 황달, 토혈·혈변·검은 변, 심한 복통)를 반드시 함께 안내합니다.</li>
+      <li>약의 용량·복용 방법을 개인에게 지시하듯 쓰지 않습니다. 필요한 경우 공식 허가사항(식품의약품안전처)에 있는 내용을 인용하고 출처를 밝힙니다.</li>
+      <li>글의 처음 또는 끝에 “참고용 정보이며 진료를 대신하지 않는다”는 안내를 둡니다. 자세한 내용은 <a href="terms.html#s3">이용약관의 의료 면책 고지</a>에 있습니다.</li>
+      <li>댓글·이메일로 개인 증상 상담이 오면 판단해 드리지 않고 진료를 권합니다.</li>
+    </ul>
+    <div class="kh-box danger" role="note">
+      <span class="kh-box-t">응급 상황</span>
+      <p>가슴 통증·호흡곤란, 의식 저하, 대량의 토혈·혈변, 참기 힘든 복통이 있다면 글을 읽지 말고 즉시 119 또는 응급실로 연락하세요.</p>
+    </div>
+  </section>
+
+  <section class="kh-sec" id="s7">
+    <h2>7. 독립성·광고·이해충돌</h2>
+    <ul>
+      <li><strong>광고 분리</strong>: Google 애드센스 등 광고는 본문과 구분되며, 광고 수익은 글의 주제·결론·출처 선택에 영향을 주지 않습니다.</li>
+      <li><strong>협찬·제휴 표시</strong>: 협찬, 제휴 링크, 무상 제공이 있는 글은 상단에 그 사실을 밝힙니다.</li>
+      <li><strong>병원·제품 홍보 금지</strong>: 특정 의료기관·의사·의약품·건강기능식품을 추천하거나 순위를 매기지 않습니다.</li>
+      <li><strong>가격 정보의 중립성</strong>: 비급여 시세 위젯은 의료기관이 신고한 가격을 지역별로 보여 줄 뿐 특정 기관을 평가하지 않으며, 샘플 데이터일 때는 경고를 표시합니다. 데이터 기준은 <a href="about.html#s5">소개 페이지 5장</a>에 있습니다.</li>
+      <li><strong>이해관계 공개</strong>: 운영자와 이해관계가 있는 제품·기관을 다루게 되면 글에 그 사실을 밝히거나 해당 주제를 쓰지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section class="kh-sec" id="s8">
+    <h2>8. 글에 표시하는 정보와 정기 재검토</h2>
+    <h3>8-1. 글마다 표시하는 정보</h3>
+    <ul>
+      <li>작성자(운영자 표기명), 최초 게시일, 최종 수정·검토일</li>
+      <li>주요 참고 출처(기관명·자료명·발행 연도, 가능하면 링크)</li>
+      <li>전문가 감수 여부(감수한 경우 감수자·감수일)</li>
+      <li>광고·협찬 여부</li>
+    </ul>
+    <h3>8-2. 재검토 주기</h3>
+    <ul>
+      <li><strong>정기</strong>: 게시 후 최소 12개월마다 출처의 최신판 여부와 수치를 다시 확인합니다.</li>
+      <li><strong>수시</strong>: 관련 진료지침·허가사항·접종 기준이 바뀌었다는 사실을 알게 되면 즉시 해당 글을 검토합니다.</li>
+      <li>오래되어 더 이상 정확하다고 보장할 수 없는 글은 수정하거나 비공개로 전환합니다.</li>
+    </ul>
+  </section>
+
+  <section class="kh-sec" id="s9">
+    <h2>9. AI 도구 활용 고지</h2>
+    <p>운영자는 자료 정리, 문장 교정, 코드·위젯 제작 등에 AI 도구를 활용할 수 있습니다. 다만 <strong>AI가 만든 내용도 사람이 쓴 내용과 똑같이</strong> 4장의 팩트체크 절차를 거치며, 출처가 확인되지 않은 AI의 답변은 글에 쓰지 않습니다. 의학적 판단과 최종 게시 책임은 운영자에게 있습니다.</p>
+  </section>
+
+  <section class="kh-sec" id="s10">
+    <h2>10. 오류 정정 정책</h2>
+    <p>오류 제보는 <mark class="kh-ph">[문의 이메일 입력]</mark>로 받습니다. 제보에는 글 주소와 틀렸다고 생각하는 부분, 가능하면 근거 자료를 함께 보내 주세요.</p>
+    <div class="kh-table-wrap" role="region" aria-label="오류 유형별 처리 기준 표" tabindex="0">
+      <table>
+        <caption>오류 유형별 처리 기준</caption>
+        <thead><tr><th scope="col">유형</th><th scope="col">예시</th><th scope="col">처리 목표</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><span class="kh-tag x">안전 관련</span></th><td>건강 위험으로 이어질 수 있는 잘못된 안내</td><td>확인 즉시 우선 처리. 24시간 안에 문구 수정 또는 임시 비공개를 목표로 하며, 수정 내용을 글에 표시</td></tr>
+          <tr><th scope="row"><span class="kh-tag c">사실 오류</span></th><td>수치·날짜·기준·출처의 오류</td><td>확인 후 7일 안에 수정을 목표로 하며, 의미가 달라지면 수정 이력 표시</td></tr>
+          <tr><th scope="row"><span class="kh-tag b">표현·형식</span></th><td>오탈자, 모호한 표현, 깨진 링크</td><td>정기 점검 때 수정</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>수정이 글의 의미나 권고를 바꾸는 경우 글 하단에 <strong>수정 날짜와 수정 내용</strong>을 남깁니다.</li>
+      <li>제보 내용이 틀리지 않았다고 판단되면 그 이유와 근거를 답변으로 알려 드립니다.</li>
+    </ul>
+  </section>
+
+  <section class="kh-sec" id="s11">
+    <h2>11. 게시 전 점검표</h2>
+    <p>모든 글은 아래 항목을 확인한 뒤 게시합니다.</p>
+    <ul class="kh-check">
+      <li>모든 수치·기준에 기관명과 발행(개정) 연도를 적은 출처가 있다.</li>
+      <li>수치·단위·대상을 원문에서 직접 확인했다(요약·기사만 보지 않았다).</li>
+      <li>핵심 주장은 독립된 출처 둘 이상 또는 A등급 공식 자료로 확인했다.</li>
+      <li>출처가 최신판이며, 더 새로운 개정 지침이 없는지 확인했다.</li>
+      <li>근거의 강도보다 강하게 쓴 문장이 없다(관찰 연구를 인과관계로 쓰지 않았다).</li>
+      <li>“완치·100%·기적” 같은 단정·과장 표현과 공포 조장 문구가 없다.</li>
+      <li>병원에 가야 하는 신호와 “진료를 대신하지 않는다”는 안내가 들어 있다.</li>
+      <li>약·건강기능식품을 치료 효과가 있는 것처럼 쓰지 않았고, 복용 지시를 하지 않았다.</li>
+      <li>특정 병원·제품을 추천하거나 홍보하지 않았다.</li>
+      <li>광고·협찬·이해관계가 있다면 글 상단에 표시했다.</li>
+      <li>작성자, 최초 게시일, 최종 검토일, 감수 여부를 표시했다.</li>
+      <li>AI 도구를 사용했다면 그 내용도 위 항목으로 모두 직접 확인했다.</li>
+    </ul>
+  </section>
+
+
+  <footer class="kh-foot">
+    <p>문의·오류 제보: <mark class="kh-ph">[문의 이메일 입력]</mark></p>
+    <ul class="kh-nav" aria-label="다른 고정 페이지">
+      <li><a href="about.html">블로그·운영자 소개</a></li>
+      <li><a href="editorial-policy.html" aria-current="page">편집·팩트체크 원칙</a></li>
+      <li><a href="terms.html">이용약관·의료 면책</a></li>
+    </ul>
+    <p>© 2026 내과 건강노트. 이 페이지의 내용은 건강 정보 제공 목적이며 의료 행위나 의료 광고가 아닙니다.</p>
+  </footer>
+</article>
+<!-- ▲▲▲ 복사 끝 ▲▲▲ -->
+</body>
+</html>
