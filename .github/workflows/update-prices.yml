@@ -1,28 +1,38 @@
 name: update-prices
 
-# 매월 1일 09:00(KST) = 00:00(UTC)에 가격 데이터를 갱신하고 GitHub Pages 로 배포한다.
-# 수동 실행(workflow_dispatch)과 main 푸시(코드 수정 시 재배포)도 지원한다.
+# 매월 1일 09:00(KST) = 00:00(UTC)에 가격 데이터를 갱신하고, 끝나면 pages.yml(GitHub Pages 배포)을 호출한다.
+#
+# 설계 원칙: "데이터 갱신 실패 = 워크플로 실패" 가 아니다.
+#   - HIRA_API_KEY 미설정 / 공공데이터포털 타임아웃 / 응답 오류 → 기존 prices.json 유지(없거나 깨졌을 때만 샘플 생성)
+#   - 어떤 경우에도 build_prices.py 는 종료코드 0 이며, 사유는 Job Summary 와 ::warning:: 로 남는다.
+#   - 그래도 배포(pages.yml)는 항상 진행되어 위젯이 계속 동작한다.
 on:
   schedule:
     - cron: "0 0 1 * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "데이터 생성 모드 (auto = api → csv → sample)"
+        description: "데이터 생성 모드 (auto = api → csv → sample). 실패해도 워크플로는 실패하지 않고 폴백합니다."
         type: choice
         default: auto
         options: [auto, api, csv, sample]
-  push:
-    branches: [main]
-    paths: [widget.html, widget.js, data/**, scripts/**, .github/workflows/update-prices.yml]
+      deploy:
+        description: "갱신 후 GitHub Pages 에 배포 (기본 브랜치에서만 동작)"
+        type: boolean
+        default: true
 
+# 데이터 갱신끼리만 직렬화한다. (Pages 배포용 그룹 'pages' 는 pages.yml 이 따로 관리 — 같은 그룹을 쓰면 교착된다)
 concurrency:
-  group: pages
+  group: update-prices
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  build:
+  update-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 45 # API 가 응답하지 않아도 무한정 매달리지 않는다
     permissions:
       contents: write # data/prices.json 커밋용
     steps:
@@ -32,49 +42,69 @@ jobs:
         with:
           python-version: "3.12"
 
-      # push 이벤트에서는 데이터를 새로 만들지 않고 저장소의 prices.json 을 그대로 배포한다.
-      - name: Build prices.json
-        if: github.event_name != 'push'
+      # 이 스텝은 스크립트가 항상 exit 0 이라 실패하지 않는다.
+      # continue-on-error 는 러너 오류/스텝 타임아웃 같은 예외 상황까지 막는 이중 안전장치.
+      - name: Build prices.json (실패 시 기존/샘플 데이터로 폴백)
+        id: build
+        continue-on-error: true
+        timeout-minutes: 40
         env:
-          HIRA_API_KEY: ${{ secrets.HIRA_API_KEY }} # 없으면 csv → sample 로 자동 fallback
+          HIRA_API_KEY: ${{ secrets.HIRA_API_KEY }} # 없으면 csv → 기존 데이터 → sample 순으로 폴백
           MODE: ${{ github.event.inputs.mode || 'auto' }}
         run: python3 scripts/build_prices.py --mode "$MODE"
 
+      # 위 스텝이 비정상 종료(강제 타임아웃 등)했더라도 prices.json 이 위젯에서 읽을 수 있는 상태인지 보장한다.
+      - name: Verify prices.json (깨졌으면 복구)
+        if: always()
+        run: |
+          if [ "${{ steps.build.outcome }}" != "success" ]; then
+            echo "::warning title=build 스텝 비정상 종료::outcome=${{ steps.build.outcome }} — prices.json 을 검증합니다."
+          fi
+          if python3 scripts/build_prices.py --check; then
+            exit 0
+          fi
+          echo "::warning::prices.json 이 유효하지 않아 저장소의 마지막 정상본으로 복구합니다."
+          git checkout -- data/prices.json 2>/dev/null || true
+          if python3 scripts/build_prices.py --check; then
+            exit 0
+          fi
+          echo "::warning::복구 불가 → 샘플 데이터를 생성합니다."
+          python3 scripts/build_prices.py --mode sample
+          python3 scripts/build_prices.py --check
+
+      # 기본 브랜치에서만 커밋한다(테스트용으로 다른 브랜치에서 수동 실행해도 저장소를 건드리지 않는다).
+      # push 경합이 나도 배포를 막지 않도록 재시도 후 경고만 남긴다.
       - name: Commit updated prices.json
-        if: github.event_name != 'push'
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/prices.json
           if git diff --cached --quiet; then
             echo "변경 없음"
-          else
-            git commit -m "chore: update prices.json ($(date -u +%Y-%m-%d))"
-            git push
+            exit 0
           fi
+          git commit -m "chore: update prices.json ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "::warning::git push 실패 ($i/3) — 원격 변경분을 rebase 한 뒤 재시도합니다."
+            git pull --rebase --autostash origin "$GITHUB_REF_NAME" || git rebase --abort || true
+            sleep $((i * 5))
+          done
+          echo "::warning::prices.json 커밋 push 에 실패했습니다. 이번 배포는 기존 저장소 데이터로 진행됩니다."
+          exit 0
 
-      # 비밀/스크립트가 섞이지 않도록 배포 대상 3개 파일만 복사
-      - name: Assemble site
-        run: |
-          mkdir -p _site/data
-          cp widget.html widget.js _site/
-          cp data/prices.json _site/data/
-          touch _site/.nojekyll
-
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
+  # 배포는 pages.yml 한 곳에서만 수행한다 (push 이벤트와 이 워크플로가 같은 배포 파이프라인을 공유).
+  # GITHUB_TOKEN 으로 만든 커밋은 push 트리거를 발생시키지 않으므로 workflow_call 로 직접 호출해야 한다.
   deploy:
-    needs: build
-    runs-on: ubuntu-latest
+    needs: update-data
+    if: ${{ !cancelled() && github.event.inputs.deploy != 'false' }}
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ github.ref_name }} # 방금 커밋한 최신 데이터를 배포
