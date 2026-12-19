@@ -11,6 +11,7 @@ on:
   push:
     branches: [main]
     paths:
+      - index.html
       - widget.html
       - widget.js
       - data/**
@@ -70,7 +71,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/data
-          cp widget.html widget.js _site/
+          cp index.html widget.html widget.js _site/
           cp data/prices.json _site/data/
           if [ -d pages ]; then
             mkdir -p _site/pages
