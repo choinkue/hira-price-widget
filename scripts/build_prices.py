@@ -298,9 +298,10 @@ def to_record(row: dict, default_sido: str = "") -> dict | None:
 # ---------------------------------------------------------------------------
 # API 모드
 # ---------------------------------------------------------------------------
-def api_get(key: str, params: dict, timeout: int = 40, retries: int = 3) -> tuple[list[dict], int]:
+def api_get(key: str, params: dict, timeout: int = 120, retries: int = 4, op: str | None = None) -> tuple[list[dict], int]:
     k = key if "%" in key else urllib.parse.quote(key, safe="")  # 인코딩/디코딩 키 모두 허용
-    url = f"{API_URL}?serviceKey={k}&{urllib.parse.urlencode(params)}"
+    base = (API_URL.rsplit("/", 1)[0] + "/" + op) if op else API_URL
+    url = f"{base}?serviceKey={k}&{urllib.parse.urlencode(params)}"
     last = None
     for attempt in range(retries):
         try:
@@ -309,7 +310,7 @@ def api_get(key: str, params: dict, timeout: int = 40, retries: int = 3) -> tupl
                 return parse_api_body(resp.read().decode("utf-8", "replace"))
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             last = e
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"API 요청 실패: {last}")
 
 
@@ -338,33 +339,56 @@ def parse_api_body(text: str) -> tuple[list[dict], int]:
     return items, int(root.findtext(".//totalCount") or 0)
 
 
-def collect_api(key: str, max_pages: int, rows: int = 1000) -> list[dict]:
-    records, seen = [], set()
-    for sido in SIDO_ORDER:
-        for it in ITEMS:
-            for kw in it["api_keywords"]:
-                page = 1
-                while True:
-                    items, total = api_get(key, {API_SIDO_PARAM: SIDO_CODE[sido], API_KEYWORD_PARAM: kw,
-                                                 "pageNo": page, "numOfRows": rows, "_type": "json"})
-                    for raw in items:
-                        sig = tuple(sorted((k, str(v)) for k, v in raw.items()))
-                        if sig in seen:
-                            continue
-                        seen.add(sig)
-                        rec = to_record(raw, default_sido=sido)
-                        if rec:
-                            records.append(rec)
-                    if page * rows >= total or not items:
-                        break
-                    if page >= max_pages:
-                        log(f"  ! {sido}/{kw}: 총 {total}건 중 {max_pages}페이지까지만 수집 (--max-pages 상향 가능)")
-                        break
-                    page += 1
-                    time.sleep(0.1)
-        log(f"  {sido}: 누적 {len(records)}건")
-    return records
+def find_codes(key: str, rows: int = 1000, max_pages: int = 30) -> dict:
+    """비급여항목코드조회(16.3월이후)로 5개 항목에 해당하는 비급여 코드(npayCd)를 찾는다."""
+    codes: dict[str, dict[str, str]] = {it["id"]: {} for it in ITEMS}
+    page = 1
+    while True:
+        items, total = api_get(key, {"pageNo": page, "numOfRows": rows, "_type": "json"},
+                               op="getNonPaymentItemCodeList2")
+        for raw in items:
+            name, code = str(raw.get("npayKorNm", "")), str(raw.get("npayCd", "")).strip()
+            iid = match_item(name)
+            if iid and code:
+                codes[iid][code] = name
+        if page * rows >= total or not items or page >= max_pages:
+            break
+        page += 1
+    for iid, c in codes.items():
+        log(f" 코드 {iid}: {len(c)}개 " + ", ".join(list(c.values())[:3]))
+    return codes
 
+def collect_api(key: str, max_pages: int, rows: int = 1000, budget_min: int = 100, max_codes: int = 25) -> list[dict]:
+    """항목코드(npayCd)별로 전국 병원 가격을 순차 수집한다. 서버가 느리므로 시간 예산(budget_min) 내에서만 수행."""
+    deadline = time.time() + budget_min * 60
+    codes = find_codes(key)
+    records, seen = [], set()
+    for it in ITEMS:
+        for code, cname in list(codes[it["id"]].items())[:max_codes]:
+            page = 1
+            while time.time() < deadline:
+                try:
+                    items, total = api_get(key, {"npayCd": code, "pageNo": page, "numOfRows": rows, "_type": "json"})
+                except RuntimeError as e:
+                    log(f" ! {code} {cname}: {e}")
+                    break
+                for raw in items:
+                    sig = tuple(sorted((k, str(v)) for k, v in raw.items()))
+                    if sig in seen:
+                        continue
+                    seen.add(sig)
+                    rec = to_record(raw)
+                    if rec:
+                        records.append(rec)
+                if page * rows >= total or not items or page >= max_pages:
+                    break
+                page += 1
+                time.sleep(0.2)
+            log(f" {it['id']}/{code}: 누적 {len(records)}건")
+            if time.time() >= deadline:
+                log(" ! 시간 예산 소진 - 지금까지 수집한 데이터로 진행")
+                return records
+    return records
 
 def probe(key: str) -> None:
     """키/URL/요청변수 확인용: 서울 + 첫 키워드 1페이지의 원본 응답 일부를 출력."""
