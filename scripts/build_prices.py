@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import statistics
 import sys
 import time
@@ -46,6 +47,14 @@ API_KEYWORD_PARAM = os.environ.get("HIRA_KEYWORD_PARAM", "npayKorNm")
 API_SIDO_PARAM = os.environ.get("HIRA_SIDO_PARAM", "sidoCd")
 
 MIN_API_RECORDS = 50  # 이보다 적으면 API 수집 실패로 간주(필터 미적용/오류 가능성)
+
+# 요청 타임아웃·재시도 (환경변수로 조정 가능).
+# apis.data.go.kr 은 정상이면 1~3초 안에 응답한다. 연결 자체가 막힌 환경(해외/클라우드 IP 등)에서는
+# 아무리 기다려도 연결되지 않으므로, 긴 타임아웃으로 오래 매달리지 않고 짧은 선행 TCP 확인과
+# 짧은 타임아웃·소수 재시도로 빨리 실패하며 원인을 로그에 남긴다. (40초×3회·120초×4회 모두 연결 타임아웃으로 실패한 이력 있음)
+API_TIMEOUT = float(os.environ.get("HIRA_TIMEOUT", "30"))
+API_RETRIES = int(os.environ.get("HIRA_RETRIES", "3"))
+API_CONNECT_TIMEOUT = float(os.environ.get("HIRA_CONNECT_TIMEOUT", "8"))
 
 # ---------------------------------------------------------------------------
 # 항목 정의
@@ -253,15 +262,18 @@ def aggregate(records: list[dict]) -> dict:
 # 필드 별칭 (API 응답 / CSV 헤더 공통)
 # ---------------------------------------------------------------------------
 ALIASES = {
-    "name": ["npayKorNm", "yadmNpayCdNm", "npayCdNm", "비급여항목명", "비급여명", "항목명", "비급여코드명",
+    "name": ["npayKorNm", "npay_kor_nm", "yadmNpayCdNm", "npayCdNm", "비급여항목명", "비급여명", "항목명", "비급여코드명",
              "요양기관비급여코드명", "비급여한글명", "비급여항목", "항목"],
-    "price": ["curAmt", "금액", "현재금액", "가격", "비급여금액", "현재가"],
-    "sido": ["sidoCdNm", "sidoNm", "시도", "시도명", "시도코드명"],
-    "sgg": ["sgguCdNm", "sgguNm", "시군구", "시군구명", "시군구코드명"],
-    "hosp": ["yadmNm", "요양기관명", "병원명", "의료기관명"],
+    "price": ["curAmt", "cur_amt", "금액", "현재금액", "가격", "비급여금액", "현재가"],
+    # getNonPaymentItemHospList2(비급여항목병원목록요약)는 현재금액(curAmt) 대신 최소·최대가격만 준다
+    "minprice": ["minPrc", "min_prc", "최소가격", "최소비용"],
+    "maxprice": ["maxPrc", "max_prc", "최대가격", "최대비용"],
+    "sido": ["sidoCdNm", "sido_cd_nm", "sidoNm", "시도", "시도명", "시도코드명"],
+    "sgg": ["sgguCdNm", "sggu_cd_nm", "sgguNm", "시군구", "시군구명", "시군구코드명"],
+    "hosp": ["yadmNm", "yadm_nm", "요양기관명", "병원명", "의료기관명"],
     "hid": ["ykiho", "암호화요양기호", "요양기호", "요양기관기호"],
     "addr": ["addr", "주소", "요양기관주소"],
-    "end": ["adtEndDd", "적용종료일자", "종료일자"],
+    "end": ["adtEndDd", "adt_end_dd", "적용종료일자", "종료일자"],
 }
 
 
@@ -279,6 +291,14 @@ def to_record(row: dict, default_sido: str = "") -> dict | None:
     if not item:
         return None
     digits = re.sub(r"[^\d]", "", pick(row, "price").split(".")[0])
+    if not digits:
+        # 비급여항목병원목록요약(getNonPaymentItemHospList2)은 최소가격(minPrc)·최대비용(maxPrc)만 제공 → 중간값을 대표가로 사용
+        lo = re.sub(r"[^\d]", "", pick(row, "minprice").split(".")[0])
+        hi = re.sub(r"[^\d]", "", pick(row, "maxprice").split(".")[0])
+        if lo and hi:
+            digits = str((int(lo) + int(hi)) // 2)
+        else:
+            digits = lo or hi
     if not digits or int(digits) <= 0:
         return None
     end = re.sub(r"[^\d]", "", pick(row, "end"))
@@ -298,20 +318,60 @@ def to_record(row: dict, default_sido: str = "") -> dict | None:
 # ---------------------------------------------------------------------------
 # API 모드
 # ---------------------------------------------------------------------------
-def api_get(key: str, params: dict, timeout: int = 120, retries: int = 4, op: str | None = None) -> tuple[list[dict], int]:
+class ApiNetworkError(RuntimeError):
+    """API 호스트와의 연결/응답 자체가 실패한 경우(타임아웃·연결 오류·5xx)."""
+
+
+def preflight(url: str = API_URL, timeout: float | None = None) -> None:
+    """API 호스트의 TCP 연결만 짧게 확인한다.
+
+    연결 자체가 안 되는 환경(해외/클라우드 IP에서 공공데이터포털 게이트웨이가 응답하지 않는 경우 등)에서는
+    요청을 여러 번 되풀이해도 결과가 같으므로, 수집을 시작하기 전에 빨리 실패하고 원인을 알린다.
+    """
+    u = urllib.parse.urlsplit(url)
+    host = u.hostname or ""
+    port = u.port or (443 if u.scheme == "https" else 80)
+    timeout = API_CONNECT_TIMEOUT if timeout is None else timeout
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return
+    except OSError as e:
+        raise RuntimeError(
+            f"{host}:{port} TCP 연결 실패({e.__class__.__name__}: {e}) — "
+            "공공데이터포털 게이트웨이가 이 네트워크(해외·클라우드 IP 등)의 연결을 받지 않을 수 있습니다. "
+            "국내 네트워크에서 실행하거나 --mode csv / sample 로 우회하세요."
+        ) from e
+
+
+def api_get(key: str, params: dict, timeout: float | None = None, retries: int | None = None, op: str | None = None) -> tuple[list[dict], int]:
     k = key if "%" in key else urllib.parse.quote(key, safe="")  # 인코딩/디코딩 키 모두 허용
     base = (API_URL.rsplit("/", 1)[0] + "/" + op) if op else API_URL
     url = f"{base}?serviceKey={k}&{urllib.parse.urlencode(params)}"
-    last = None
-    for attempt in range(retries):
+    timeout = API_TIMEOUT if timeout is None else timeout
+    retries = API_RETRIES if retries is None else retries
+    last: Exception | None = None
+    for attempt in range(1, retries + 1):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "hira-price-widget/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return parse_api_body(resp.read().decode("utf-8", "replace"))
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except urllib.error.HTTPError as e:
+            body = ""
+            try:
+                body = e.read().decode("utf-8", "replace")[:300]
+            except Exception:  # noqa: BLE001
+                pass
+            # 4xx(키 오류 등)는 다시 보내도 같으므로 바로 실패, 408/429/5xx 만 재시도
+            if e.code not in (408, 429) and e.code < 500:
+                raise RuntimeError(f"API HTTP {e.code}: {body or e.reason}") from e
             last = e
-            time.sleep(3 * (attempt + 1))
-    raise RuntimeError(f"API 요청 실패: {last}")
+            log(f" [api] HTTP {e.code} (시도 {attempt}/{retries})")
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            last = e
+            log(f" [api] 요청 실패 (시도 {attempt}/{retries}, timeout={timeout:g}s): {e}")
+        if attempt < retries:
+            time.sleep(2 ** attempt)
+    raise ApiNetworkError(f"API 요청 실패: {last}")
 
 
 def parse_api_body(text: str) -> tuple[list[dict], int]:
@@ -359,16 +419,25 @@ def find_codes(key: str, rows: int = 1000, max_pages: int = 30) -> dict:
     return codes
 
 def collect_api(key: str, max_pages: int, rows: int = 1000, budget_min: int = 100, max_codes: int = 25) -> list[dict]:
-    """항목코드(npayCd)별로 전국 병원 가격을 순차 수집한다. 서버가 느리므로 시간 예산(budget_min) 내에서만 수행."""
+    """항목코드(itemCd; 비급여코드 npayCd 값)별로 전국 병원 가격을 순차 수집한다. 서버가 느리므로 시간 예산(budget_min) 내에서만 수행."""
     deadline = time.time() + budget_min * 60
     codes = find_codes(key)
     records, seen = [], set()
+    net_fail = 0  # 연속 네트워크 실패 횟수 (연결이 끊기면 빈궁하게 재시도하지 않고 중단)
     for it in ITEMS:
         for code, cname in list(codes[it["id"]].items())[:max_codes]:
             page = 1
             while time.time() < deadline:
                 try:
-                    items, total = api_get(key, {"npayCd": code, "pageNo": page, "numOfRows": rows, "_type": "json"})
+                    # 공식 스펙(15001700): getNonPaymentItemHospList2 의 필수 요청변수는 itemCd (npayCd 아님)
+                    items, total = api_get(key, {"itemCd": code, "pageNo": page, "numOfRows": rows, "_type": "json"})
+                    net_fail = 0
+                except ApiNetworkError as e:
+                    log(f" ! {code} {cname}: {e}")
+                    net_fail += 1
+                    if net_fail >= 3:
+                        raise ApiNetworkError(f"네트워크 연결 실패 {net_fail}회 연속 — 수집 중단: {e}") from e
+                    break
                 except RuntimeError as e:
                     log(f" ! {code} {cname}: {e}")
                     break
@@ -397,12 +466,15 @@ def probe(key: str) -> None:
     params = {API_SIDO_PARAM: SIDO_CODE["서울"], API_KEYWORD_PARAM: kw, "pageNo": 1, "numOfRows": 3, "_type": "json"}
     url = f"{API_URL}?serviceKey={k}&{urllib.parse.urlencode(params)}"
     print("URL:", url.replace(k, "***KEY***"))
+    preflight()
     try:
-        with urllib.request.urlopen(url, timeout=40) as r:
+        with urllib.request.urlopen(url, timeout=API_TIMEOUT) as r:
             print("HTTP", r.status)
             print(r.read().decode("utf-8", "replace")[:3000])
     except urllib.error.HTTPError as e:
         print("HTTP", e.code, e.read().decode("utf-8", "replace")[:1500])
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        print("요청 실패:", e)
 
 
 # ---------------------------------------------------------------------------
@@ -541,6 +613,7 @@ def main() -> int:
     def try_api():
         if not key:
             raise RuntimeError("HIRA_API_KEY 미설정")
+        preflight()
         log("[api] 수집 시작")
         recs = collect_api(key, args.max_pages)
         agg = aggregate(recs)

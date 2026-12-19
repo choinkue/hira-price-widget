@@ -18,6 +18,7 @@ tests/e2e.cjs               5항목 × 전 지역 필터링 검증 (Playwright)
 3. (선택) Settings → Secrets → Actions 에 `HIRA_API_KEY` 등록.
 4. Actions → `update-prices` → Run workflow. 배포 후 `https://<계정>.github.io/<저장소>/widget.html` 확인.
 5. `embed_snippet.html` 내용을 티스토리 글 **HTML 모드 → HTML 블럭**에 붙여넣기.
+   - 배포 후 `https://<계정>.github.io/<저장소>/`(루트)도 `widget.html`과 같은 위젯을 보여줍니다(배포 시 `widget.html`을 `_site/index.html`로 복사).
 
 ## 2. 데이터 모드
 | 모드 | 조건 | 결과 |
@@ -26,6 +27,13 @@ tests/e2e.cjs               5항목 × 전 지역 필터링 검증 (Playwright)
 | `csv` | `data/csv/*.csv` | 파일데이터 파싱 (UTF-8/CP949, 헤더 별칭 자동 인식, 주소로 시도 추출) |
 | `sample` | 없음 | **추정 샘플** (위젯에 경고 배너 자동 표시) |
 | `auto` | 기본 | api → csv → sample. API 실패 시 기존 실데이터가 있으면 덮어쓰지 않고 유지 |
+
+### API 모드 주의 — GitHub-hosted 러너에서의 연결 타임아웃
+2026-12-19 확인: GitHub Actions(해외 클라우드 IP)에서 `apis.data.go.kr:443` **TCP 연결 자체가 타임아웃**돼 API 모드가 실패했습니다(40초×3회, 120초×4회 모두 동일 — 타임아웃 길이 문제가 아님). 스크립트는 이제 수집 전에 짧은 TCP 연결 확인(`HIRA_CONNECT_TIMEOUT`, 기본 8초)을 하고, 요청 타임아웃 30초·재시도 3회(`HIRA_TIMEOUT`, `HIRA_RETRIES`)로 빨리 실패하며 원인을 로그에 남깁니다.
+
+- **실데이터 갱신 방법(권장)**: 국내 네트워크(집 PC 등)에서 `HIRA_API_KEY=... python3 scripts/build_prices.py --mode api` 실행 → 바뀐 `data/prices.json`을 커밋·푸시 → push 이벤트에서는 빌드 없이 그 파일로 Pages만 재배포됩니다.
+- 또는 국내에서 받은 심평원 CSV를 `data/csv/`에 넣고 Actions에서 `update-prices` → `Run workflow` → mode `csv` 로 실행(또는 로컬에서 `--mode csv`).
+- API 키가 실제로 승인됐는지는 국내 회선에서 `HIRA_API_KEY=... python3 scripts/build_prices.py --probe`로 확인합니다.
 
 ```bash
 python3 scripts/build_prices.py --mode sample
@@ -46,6 +54,7 @@ HIRA_API_KEY=... python3 scripts/build_prices.py --mode api
 
 ## 4. 로컬 테스트
 ```bash
+python3 tests/test_build_prices.py          # 수집 스크립트 단위 테스트(표준 라이브러리만, 외부 네트워크 불필요)
 python3 -m http.server 8765 &
 node tests/e2e.cjs http://127.0.0.1:8765     # playwright 필요
 ```
