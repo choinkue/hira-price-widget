@@ -1,11 +1,15 @@
-/* 내과 비급여 시세 조회 위젯 — 의존성 없음, data/prices.json 만 읽는다.
+/* 내과 비급여 시세 조회 위젯 — 4060 초심플 UI (2026-12-21 개편)
+   의존성 없음, data/prices.json 만 읽는다.
    URL 파라미터로 초기 선택 지정 가능: widget.html?item=shingles&sido=서울&sgg=강남구 */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var D = null;
 
-  function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+  function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+  function cleanNote(s) {
+    return String(s || '').replace(/\(자동\s*fallback[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  }
   function opt(sel, value, text) {
     var o = document.createElement('option');
     o.value = value; o.textContent = text; sel.appendChild(o);
@@ -19,7 +23,9 @@
   /* iframe 높이 자동 조절: 부모 페이지로 {type:'hira-widget-height', height} 전송 */
   var lastH = 0;
   function postHeight() {
-    var h = Math.ceil($('app').getBoundingClientRect().height) + 4;
+    var app = $('app');
+    if (!app) return;
+    var h = Math.ceil(app.getBoundingClientRect().bottom + (window.scrollY || 0)) + 4;
     if (h === lastH) return;
     lastH = h;
     if (window.parent !== window) {
@@ -43,37 +49,29 @@
     var c = current(), nat = D.national[iid];
     var min = c.s[0], avg = c.s[1], max = c.s[2], n = c.s[3];
 
-    $('region').textContent = item.name + ' · ' + c.label;
+    $('region').textContent = c.label + ' · ' + item.name;
     $('avg').textContent = won(avg);
     $('avg2').textContent = won(avg);
     $('min').textContent = won(min);
     $('max').textContent = won(max);
-    $('unit').textContent = '※ ' + item.unit;
+    $('unit').textContent = item.unit ? '※ ' + item.unit : '';
 
-    var d = $('diff');
+    var lineEl = $('line');
     if (c.s === nat) {
-      d.className = 'badge eq'; d.textContent = '전국 평균 기준';
+      lineEl.textContent = '전국 평균과 같은 가격이에요.';
     } else {
       var pct = (avg - nat[1]) / nat[1] * 100, r = Math.round(pct * 10) / 10;
-      if (r === 0) { d.className = 'badge eq'; d.textContent = '전국 평균과 동일'; }
-      else {
-        d.className = 'badge ' + (r > 0 ? 'up' : 'down');
-        d.textContent = '전국 평균 대비 ' + (r > 0 ? '▲ +' : '▼ ') + r.toFixed(1) + '%';
-      }
+      if (r === 0) lineEl.textContent = '전국 평균과 같은 가격이에요.';
+      else lineEl.textContent = '전국 평균보다 ' + Math.abs(r).toFixed(1) + '% ' + (r > 0 ? '비싸요.' : '싸요.');
     }
 
-    // 범위 막대: 선택 지역 최저~최고 구간 + 평균 마커 + 전국 평균 눈금
-    var lo = Math.min(min, nat[1]), hi = Math.max(max, nat[1]), w = (hi - lo) || 1;
-    var pos = function (v) { return ((v - lo) / w * 100).toFixed(2) + '%'; };
-    $('span').style.left = pos(min);
-    $('span').style.width = ((max - min) / w * 100).toFixed(2) + '%';
-    $('mka').style.left = pos(avg);
-    $('mkn').style.left = pos(nat[1]);
-
     var ne = $('n');
-    if (n == null) ne.textContent = '';
-    else ne.textContent = '조사 의료기관 ' + n.toLocaleString('ko-KR') + '곳' +
-      (n < 3 ? ' · 표본이 적어 참고용으로만 보세요' : '');
+    if (n == null || n === 0) {
+      ne.hidden = true;
+    } else {
+      ne.hidden = false;
+      ne.textContent = '조사한 병원 ' + n.toLocaleString('ko-KR') + '곳' + (n < 3 ? ' · 적어서 참고용으로만 보세요' : '');
+    }
     postHeight();
   }
 
@@ -86,7 +84,6 @@
     sgg.disabled = !sido || !names.length;
     render();
   }
-  function onSido2() { onSido(); }
 
   function init(data) {
     D = data;
@@ -94,7 +91,7 @@
     fill($('item'), D.items.map(function (x) { return [x.id, x.name]; }));
     $('asof').textContent = m.base_date;
     $('source').textContent = m.source_label;
-    $('note').textContent = m.note || '';
+    $('note').textContent = cleanNote(m.note);
     $('sample-banner').hidden = !m.is_sample;
 
     function sidoList() {
@@ -107,7 +104,7 @@
       if (keep && D.regions[$('item').value][keep]) $('sido').value = keep;
     }
     $('item').addEventListener('change', function () { refillSido(); onItem(); });
-    $('sido').addEventListener('change', onSido2);
+    $('sido').addEventListener('change', onSido);
     $('sgg').addEventListener('change', render);
 
     var q = new URLSearchParams(location.search);
@@ -127,8 +124,9 @@
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(init)
     .catch(function () {
-      $('region').className = 'err';
-      $('region').textContent = '시세 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      $('region').className = 'w-hero-label';
+      $('region').textContent = '가격 정보를 불러오지 못했어요';
+      $('line').textContent = '잠시 후 다시 열어 보세요.';
       postHeight();
     });
 })();
