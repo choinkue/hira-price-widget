@@ -44,6 +44,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "data" / "prices.json"
 DEFAULT_CSV_DIR = ROOT / "data" / "csv"
 
+
+def find_snapshot() -> Path | None:
+    """data/hira_YYYYMM.json 스냅샷 중 가장 최신 파일."""
+    files = sorted((ROOT / "data").glob("hira_*.json"))
+    return files[-1] if files else None
+
 # 비급여진료비정보 서비스 (공공데이터포털 15001700). 오퍼레이션/요청변수는 환경변수로 교체 가능.
 API_URL = os.environ.get(
     "HIRA_API_URL",
@@ -72,121 +78,127 @@ ITEMS = [
     {
         "id": "shingles",
         "name": "대상포진 예방접종",
-        "unit": "1회 접종 기준 (싱그릭스 등 사백신은 2회 접종)",
+        "unit": "싱그릭스주 1회 접종 기준 (2회 접종 · 다른 백신은 별도)",
         "include": ["대상포진백신", "대상포진예방", "대상포진접종", "싱그릭스", "조스타박스", "스카이조스터"],
         "exclude": ["치료", "신경차단", "통증", "검사"],
         "api_keywords": ["대상포진", "싱그릭스", "조스타박스"],
-        "bounds": [40000, 450000],
-        "sample": {"avg": 190000, "elast": 0.35, "lo": [0.80, 0.90], "hi": [1.10, 1.30],
-                   "hard": [150000, 280000], "basis": "public",
-                   "basis_note": "2024년 심평원 공개 싱그릭스 1회 약 16~27만원(보도)"},
+        "codes": ["3Z5200303"],  # 심평원 비급여 항목: 예방접종료/대상포진/싱그릭스주
+        "bounds": [50000, 600000],
+        "sample": {"avg": 245000, "elast": 0.05, "lo": [0.65, 0.75], "hi": [1.15, 1.40],
+                   "hard": [150000, 500000], "basis": "public",
+                   "basis_note": "2026년 심평원 공개 싱그릭스주 1회 실측: 전국 최저 15만·평균 24.7만·최고 50만원"},
     },
     {
         "id": "endoscopy",
         "name": "수면 위·대장내시경",
-        "unit": "수면(진정) 추가비용 기준 (내시경 검사비 별도)",
-        "include": ["수면내시경", "수면위내시경", "수면대장내시경", "내시경수면", "진정내시경",
+        "unit": "진정내시경환자관리료(Ⅱ 위내시경·Ⅲ 대장내시경) 기준 (내시경 검사비 별도)",
+        "include": ["진정내시경환자관리료", "수면내시경", "수면위내시경", "수면대장내시경", "내시경수면", "진정내시경",
                     "수면마취", "수면(진정)", "수면진정", "수면관리", "수면유도"],
         "exclude": ["비수면", "캡슐", "기관지", "복강경", "관절경", "치과", "임플란트"],
-        "api_keywords": ["수면내시경", "수면마취", "수면진정"],
-        "bounds": [10000, 400000],
-        "sample": {"avg": 80000, "elast": 1.0, "lo": [0.45, 0.65], "hi": [1.40, 2.00],
-                   "hard": [30000, 200000], "basis": "public",
-                   "basis_note": "가격비교 사이트(심평원 공개자료 기반) 지역 평균: 서울 약 10.3만, 경기 약 7.7만, 광주 약 6.0만, 대전 약 5.8만원"},
+        "api_keywords": ["진정내시경환자관리료", "수면내시경", "수면마취"],
+        "codes": ["EA0020000", "EA0030000"],  # 진정내시경환자관리료 Ⅱ(위내시경)·Ⅲ(대장내시경)
+        "bounds": [10000, 500000],
+        "sample": {"avg": 61500, "elast": 0.7, "lo": [0.50, 0.70], "hi": [1.40, 2.00],
+                   "hard": [15000, 250000], "basis": "public",
+                   "basis_note": "2026년 심평원 공개 진정내시경환자관리료(Ⅱ·Ⅲ) 실측: 전국 최저 1만·평균 6.15만·최고 26.5만원"},
     },
     {
         "id": "ultrasound",
-        "name": "복부·갑상선 초음파",
-        "unit": "1회 검사 기준 (비급여 적용 시)",
-        "include": ["복부초음파", "갑상선초음파", "갑상샘초음파"],
+        "name": "복부 초음파",
+        "unit": "복부 초음파(간·담낭·담도·비장·췌장 일반) 1회 기준",
+        "include": ["복부초음파"],
         "exclude": ["산부", "태아", "임신", "유방", "심장", "경동맥", "치과"],
-        "api_keywords": ["복부초음파", "갑상선초음파"],
-        "bounds": [20000, 400000],
-        "sample": {"avg": 85000, "elast": 0.8, "lo": [0.50, 0.70], "hi": [1.40, 1.90],
-                   "hard": [40000, 200000], "basis": "estimate",
-                   "basis_note": "일반적으로 알려진 병·의원 가격대를 참고한 추정치(항목별 공개 통계 미확인)"},
+        "api_keywords": ["복부초음파"],
+        "codes": ["EB4410000"],  # 초음파검사료(진단초음파)/복부-복부 초음파/간·담낭·담도·비장·췌장-일반
+        "bounds": [20000, 500000],
+        "sample": {"avg": 82300, "elast": 0.6, "lo": [0.50, 0.70], "hi": [1.50, 2.00],
+                   "hard": [20000, 300000], "basis": "public",
+                   "basis_note": "2026년 심평원 공개 복부 초음파(일반) 실측: 전국 최저 2만·평균 8.23만·최고 31.3만원"},
     },
     {
-        "id": "vitamin",
-        "name": "비타민D·영양수액",
-        "unit": "1회 기준 (비타민D 검사·영양수액·주사 포함)",
-        "include": ["비타민d", "25-oh", "영양수액", "영양주사", "비타민수액", "비타민주사", "마늘주사", "피로회복"],
-        "exclude": ["태반", "백옥", "미용", "다이어트", "지방분해", "항암", "임산부"],
-        "api_keywords": ["비타민D", "영양수액", "마늘주사"],
-        "bounds": [5000, 500000],
-        "sample": {"avg": 60000, "elast": 0.9, "lo": [0.30, 0.55], "hi": [1.50, 2.40],
-                   "hard": [15000, 250000], "basis": "estimate",
-                   "basis_note": "일반적으로 알려진 병·의원 가격대를 참고한 추정치(항목별 공개 통계 미확인)"},
+        "id": "thyroid",
+        "name": "갑상선 초음파",
+        "unit": "갑상선·부갑상선 초음파 1회 기준",
+        "include": ["갑상선초음파", "갑상샘초음파"],
+        "exclude": ["산부", "태아", "임신", "유방", "심장", "경동맥", "치과"],
+        "api_keywords": ["갑상선초음파"],
+        "codes": ["EB4140000"],  # 초음파검사료(진단초음파)/두경부-경부 초음파/갑상선·부갑상선
+        "bounds": [20000, 500000],
+        "sample": {"avg": 57800, "elast": 0.6, "lo": [0.40, 0.65], "hi": [1.50, 2.20],
+                   "hard": [20000, 300000], "basis": "public",
+                   "basis_note": "2026년 심평원 공개 갑상선·부갑상선 초음파 실측: 전국 최저 2만·평균 5.78만·최고 50만원"},
     },
     {
         "id": "pneumo",
         "name": "폐렴구균 예방접종",
-        "unit": "1회 접종 기준 (백신 종류에 따라 상이)",
+        "unit": "프리베나13주 1회 접종 기준 (다른 백신은 별도)",
         "include": ["폐렴구균", "프리베나", "뉴모박스", "박스뉴반스", "캡박시브", "pcv", "ppsv"],
         "exclude": ["검사", "항원", "항체", "pcr"],
-        "api_keywords": ["폐렴구균", "프리베나", "박스뉴반스"],
+        "api_keywords": ["폐렴구균", "프리베나"],
+        "codes": ["3Z5201701"],  # 예방접종료/폐렴구균/프리베나13주
         "bounds": [30000, 400000],
-        "sample": {"avg": 125000, "elast": 0.4, "lo": [0.65, 0.82], "hi": [1.15, 1.45],
-                   "hard": [70000, 220000], "basis": "estimate",
-                   "basis_note": "일반적으로 알려진 병·의원 가격대를 참고한 추정치(항목별 공개 통계 미확인)"},
+        "sample": {"avg": 127000, "elast": 0.3, "lo": [0.65, 0.82], "hi": [1.15, 1.45],
+                   "hard": [65000, 200000], "basis": "public",
+                   "basis_note": "2026년 심평원 공개 프리베나13주 1회 실측: 전국 최저 6.5만·평균 12.7만·최고 30만원"},
     },
 ]
 
 # ---------------------------------------------------------------------------
 # 지역
 # ---------------------------------------------------------------------------
-SIDO_ORDER = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종",
-              "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"]
+SIDO_ORDER = ["서울", "부산", "대구", "인천", "전남광주", "대전", "울산", "세종",
+              "경기", "강원", "충북", "충남", "전북", "경북", "경남", "제주"]
 
-SIDO_CODE = {  # 심평원 시도코드
-    "서울": "110000", "부산": "210000", "인천": "220000", "대구": "230000", "광주": "240000",
+SIDO_CODE = {  # 심평원 시도코드 (공공데이터포털 API는 6자리 코드 사용)
+    "서울": "110000", "부산": "210000", "인천": "220000", "대구": "230000",
     "대전": "250000", "울산": "260000", "경기": "310000", "강원": "320000", "충북": "330000",
-    "충남": "340000", "전북": "350000", "전남": "360000", "경북": "370000", "경남": "380000",
+    "충남": "340000", "전북": "350000", "전남광주": "360000", "경북": "370000", "경남": "380000",
     "제주": "390000", "세종": "410000",
 }
 
 SIDO_FULL = {
     "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천",
-    "광주광역시": "광주", "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종",
+    "광주광역시": "전남광주", "전라남도": "전남광주", "전남광주통합특별시": "전남광주",
+    "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종",
     "경기도": "경기", "강원도": "강원", "강원특별자치도": "강원", "충청북도": "충북",
-    "충청남도": "충남", "전라북도": "전북", "전북특별자치도": "전북", "전라남도": "전남",
-    "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주", "제주도": "제주",
+    "충청남도": "충남", "전라북도": "전북", "전북특별자치도": "전북", "경상북도": "경북",
+    "경상남도": "경남", "제주특별자치도": "제주", "제주도": "제주",
 }
 
-SGG = {
-    "서울": "종로구 중구 용산구 성동구 광진구 동대문구 중랑구 성북구 강북구 도봉구 노원구 은평구 서대문구 마포구 양천구 강서구 구로구 금천구 영등포구 동작구 관악구 서초구 강남구 송파구 강동구",
-    "부산": "중구 서구 동구 영도구 부산진구 동래구 남구 북구 해운대구 사하구 금정구 강서구 연제구 수영구 사상구 기장군",
-    "대구": "중구 동구 서구 남구 북구 수성구 달서구 달성군 군위군",
-    "인천": "중구 동구 미추홀구 연수구 남동구 부평구 계양구 서구 강화군 옹진군",
-    "광주": "동구 서구 남구 북구 광산구",
-    "대전": "동구 중구 서구 유성구 대덕구",
-    "울산": "중구 남구 동구 북구 울주군",
+SGG = {  # 2026년 심평원 비급여 공개자료 주소 기준 (인천 신설구·전남광주 통합 반영)
+    "서울": "강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구",
+    "부산": "강서구 금정구 기장군 남구 동구 동래구 부산진구 북구 사상구 사하구 서구 수영구 연제구 영도구 중구 해운대구",
+    "대구": "군위군 남구 달서구 달성군 동구 북구 서구 수성구 중구",
+    "인천": "강화군 검단구 계양구 남동구 미추홀구 부평구 서해구 연수구 영종구 제물포구",
+    "전남광주": "강진군 고흥군 곡성군 광산구 광양시 구례군 나주시 남구 담양군 동구 목포시 무안군 보성군 북구 서구 순천시 신안군 여수시 영광군 영암군 완도군 장성군 장흥군 진도군 함평군 해남군 화순군",
+    "대전": "대덕구 동구 서구 유성구 중구",
+    "울산": "남구 동구 북구 울주군 중구",
     "세종": "세종시",
-    "경기": "수원시 성남시 의정부시 안양시 부천시 광명시 평택시 동두천시 안산시 고양시 과천시 구리시 남양주시 오산시 시흥시 군포시 의왕시 하남시 용인시 파주시 이천시 안성시 김포시 화성시 광주시 양주시 포천시 여주시 연천군 가평군 양평군",
-    "강원": "춘천시 원주시 강릉시 동해시 태백시 속초시 삼척시 홍천군 횡성군 영월군 평창군 정선군 철원군 화천군 양구군 인제군 고성군 양양군",
-    "충북": "청주시 충주시 제천시 보은군 옥천군 영동군 증평군 진천군 괴산군 음성군 단양군",
-    "충남": "천안시 공주시 보령시 아산시 서산시 논산시 계룡시 당진시 금산군 부여군 서천군 청양군 홍성군 예산군 태안군",
-    "전북": "전주시 군산시 익산시 정읍시 남원시 김제시 완주군 진안군 무주군 장수군 임실군 순창군 고창군 부안군",
-    "전남": "목포시 여수시 순천시 나주시 광양시 담양군 곡성군 구례군 고흥군 보성군 화순군 장흥군 강진군 해남군 영암군 무안군 함평군 영광군 장성군 완도군 진도군 신안군",
-    "경북": "포항시 경주시 김천시 안동시 구미시 영주시 영천시 상주시 문경시 경산시 의성군 청송군 영양군 영덕군 청도군 고령군 성주군 칠곡군 예천군 봉화군 울진군 울릉군",
-    "경남": "창원시 진주시 통영시 사천시 김해시 밀양시 거제시 양산시 의령군 함안군 창녕군 고성군 남해군 하동군 산청군 함양군 거창군 합천군",
-    "제주": "제주시 서귀포시",
+    "경기": "가평군 고양시 과천시 광명시 광주시 구리시 군포시 김포시 남양주시 동두천시 부천시 성남시 수원시 시흥시 안산시 안성시 안양시 양주시 양평군 여주시 연천군 오산시 용인시 의왕시 의정부시 이천시 파주시 평택시 포천시 하남시 화성시",
+    "강원": "강릉시 고성군 동해시 삼척시 속초시 양구군 양양군 영월군 원주시 인제군 정선군 철원군 춘천시 태백시 평창군 홍천군 화천군 횡성군",
+    "충북": "괴산군 단양군 보은군 영동군 옥천군 음성군 제천시 증평군 진천군 청주시 충주시",
+    "충남": "계룡시 공주시 금산군 논산시 당진시 보령시 부여군 서산시 서천군 아산시 예산군 천안시 청양군 태안군 홍성군",
+    "전북": "고창군 군산시 김제시 남원시 무주군 부안군 순창군 완주군 익산시 임실군 장수군 전주시 정읍시 진안군",
+    "경북": "경산시 경주시 고령군 구미시 김천시 문경시 봉화군 상주시 성주군 안동시 영덕군 영양군 영주시 영천시 예천군 울진군 의성군 청도군 청송군 칠곡군 포항시",
+    "경남": "거제시 거창군 고성군 김해시 남해군 밀양시 사천시 산청군 양산시 의령군 진주시 창녕군 창원시 통영시 하동군 함안군 함양군 합천군",
+    "제주": "서귀포시 제주시",
 }
 SGG = {k: v.split() for k, v in SGG.items()}
 
 # 샘플 전용: 시도별 상대 지수(경기=1.0)와 가중치(인구 백만 단위 근사)
-SAMPLE_SIDO_INDEX = {"서울": 1.33, "부산": 0.92, "대구": 0.90, "인천": 0.97, "광주": 0.78, "대전": 0.75,
+SAMPLE_SIDO_INDEX = {"서울": 1.33, "부산": 0.92, "대구": 0.90, "인천": 0.97, "전남광주": 0.78, "대전": 0.75,
                      "울산": 0.88, "세종": 0.75, "경기": 1.00, "강원": 0.82, "충북": 0.80, "충남": 0.82,
-                     "전북": 0.78, "전남": 0.78, "경북": 0.80, "경남": 0.85, "제주": 0.90}
-SAMPLE_SIDO_WEIGHT = {"서울": 9.4, "부산": 3.3, "대구": 2.4, "인천": 3.0, "광주": 1.4, "대전": 1.4,
+                     "전북": 0.78, "경북": 0.80, "경남": 0.85, "제주": 0.90}
+SAMPLE_SIDO_WEIGHT = {"서울": 9.4, "부산": 3.3, "대구": 2.4, "인천": 3.0, "전남광주": 3.2, "대전": 1.4,
                       "울산": 1.1, "세종": 0.4, "경기": 13.6, "강원": 1.5, "충북": 1.6, "충남": 2.1,
-                      "전북": 1.8, "전남": 1.8, "경북": 2.6, "경남": 3.3, "제주": 0.7}
+                      "전북": 1.8, "경북": 2.6, "경남": 3.3, "제주": 0.7}
 SAMPLE_PREMIUM = {("서울", "강남구"), ("서울", "서초구"), ("서울", "송파구"), ("서울", "용산구"),
                   ("경기", "성남시"), ("경기", "과천시"), ("부산", "해운대구"), ("대구", "수성구")}
 
 SOURCE_LABELS = {
     "api": "건강보험심사평가원 비급여진료비정보 (공공데이터포털 data.go.kr)",
     "csv": "건강보험심사평가원 비급여 진료비 정보 파일데이터 (공공데이터포털 data.go.kr)",
+    "hira": "건강보험심사평가원 비급여 진료비용 정보 (hira.or.kr/npay, 2026년 공개분)",
     "sample": "샘플(추정) 데이터 — 공개 보도·가격비교 자료의 가격대 참고, 심평원 수집값 아님",
 }
 
@@ -550,28 +562,42 @@ def sample_data() -> dict:
 # ---------------------------------------------------------------------------
 # 출력
 # ---------------------------------------------------------------------------
-def build_payload(mode: str, agg: dict, base_date: str, extra_note: str = "") -> dict:
+def build_payload(mode: str, agg: dict, base_date: str, extra_note: str = "",
+                  snapshot_meta: dict | None = None) -> dict:
     items_meta = []
+    snap_items = (snapshot_meta or {}).get("items", {})
     for it in ITEMS:
         m = {"id": it["id"], "name": it["name"], "unit": it["unit"]}
         if mode == "sample":
             m["basis"] = it["sample"]["basis"]
             m["basis_note"] = it["sample"]["basis_note"]
+        elif mode == "hira":
+            sm = snap_items.get(it["id"], {})
+            m["codes"] = sm.get("codes") or it.get("codes", [])
+            m["code_names"] = sm.get("code_names", [])
+            m["basis_note"] = it["sample"]["basis_note"]
         items_meta.append(m)
     notes = {
         "api": "병·의원이 신고한 비급여 가격 기준이며 진찰료·재료비 등은 별도일 수 있습니다.",
         "csv": "병·의원이 신고한 비급여 가격 기준이며 진찰료·재료비 등은 별도일 수 있습니다.",
+        "hira": "병·의원이 신고한 비급여 가격 기준이며 진찰료·재료비 등은 별도일 수 있습니다.",
         "sample": "실제 심평원 수집값이 아닌 참고용 추정 샘플입니다. 정확한 가격은 병원에 확인하세요.",
     }
+    meta = {
+        "mode": mode,
+        "is_sample": mode == "sample",
+        "base_date": base_date,
+        "generated_at": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+        "source_label": SOURCE_LABELS[mode],
+        "note": (notes[mode] + (" " + extra_note if extra_note else "")).strip(),
+    }
+    if snapshot_meta:
+        for k in ("source", "source_url", "pub_ym", "publication_date", "collected_at", "method",
+                  "rows_collected", "rows_used", "rows_excluded"):
+            if k in snapshot_meta:
+                meta[k] = snapshot_meta[k]
     return {
-        "meta": {
-            "mode": mode,
-            "is_sample": mode == "sample",
-            "base_date": base_date,
-            "generated_at": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime("%Y-%m-%dT%H:%M:%S+09:00"),
-            "source_label": SOURCE_LABELS[mode],
-            "note": (notes[mode] + (" " + extra_note if extra_note else "")).strip(),
-        },
+        "meta": meta,
         "items": items_meta,
         "sido_order": SIDO_ORDER,
         "national": agg["national"],
@@ -655,12 +681,56 @@ def keep_or_sample(args, errors: list[str]) -> dict:
     return make_outcome(args.mode, "fallback", "sample", errors)
 
 
+def load_snapshot(path: Path) -> dict:
+    """정적 번들 심평원 실측 스냅샷(data/hira_YYYYMM.json)을 읽고 구조를 검사한다."""
+    d = json.loads(path.read_text(encoding="utf-8"))
+    meta = d.get("meta") or {}
+    if not meta.get("source") or not meta.get("base_date") or not meta.get("pub_ym"):
+        raise RuntimeError("스냅샷 meta(source/base_date/pub_ym) 없음")
+    if not d.get("national") or not d.get("regions"):
+        raise RuntimeError("스냅샷 national/regions 비어 있음")
+    for it in ITEMS:
+        iid = it["id"]
+        n = d["national"].get(iid)
+        if not n or len(n) != 4 or not (n[0] <= n[1] <= n[2]) or not n[3]:
+            raise RuntimeError(f"스냅샷 national.{iid} 값 이상: {n}")
+        regs = d["regions"].get(iid) or {}
+        if not regs:
+            raise RuntimeError(f"스냅샷 regions.{iid} 비어 있음")
+        for sido, v in regs.items():
+            if sido not in SIDO_ORDER or not v.get("all") or not v.get("sgg"):
+                raise RuntimeError(f"스냅샷 regions.{iid}.{sido} 값 이상")
+            for g, st in v["sgg"].items():
+                if len(st) != 4 or not (st[0] <= st[1] <= st[2]) or not st[3]:
+                    raise RuntimeError(f"스냅샷 regions.{iid}.{sido}.{g} 값 이상: {st}")
+    return d
+
+
 def build(args, key: str) -> dict:
     mode, errors = args.mode, []
 
     if mode == "sample":
         write_json(build_payload("sample", sample_data(), args.base_date), args.out)
         return make_outcome(mode, "updated", "sample", errors)
+
+    if mode == "hira":
+        try:
+            snap_path = args.snapshot or find_snapshot()
+            if not snap_path or not snap_path.exists():
+                raise RuntimeError("심평원 스냅샷 파일 없음 (data/hira_*.json)")
+            snap = load_snapshot(snap_path)
+            agg = {"national": snap["national"], "regions": snap["regions"]}
+            require_full_coverage(agg)
+            meta = snap["meta"]
+            extra = f"{meta['pub_ym'][:4]}년 {int(meta['pub_ym'][4:])}월 기준연월"
+            if meta.get("publication_date"):
+                extra += f", {meta['publication_date']} 공개"
+            write_json(build_payload("hira", agg, meta["base_date"], extra_note=f"({extra}.)", snapshot_meta=meta), args.out)
+            log(f"[hira] 스냅샷 사용: {snap_path.name} (pub_ym={meta['pub_ym']}, rows_used={meta.get('rows_used')})")
+            return make_outcome(mode, "updated", "hira", errors)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"hira: {e}")
+            log(f"[hira] 실패 -> {e}")
 
     if mode in ("api", "auto"):
         if not key:
@@ -747,9 +817,10 @@ def summarize(outcome: dict, out: Path, elapsed: float, summary_file: str | None
 def main() -> int:
     global API_TIMEOUT, API_RETRIES
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--mode", choices=["auto", "api", "csv", "sample"], default="auto")
+    ap.add_argument("--mode", choices=["auto", "api", "csv", "hira", "sample"], default="auto")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--csv-dir", type=Path, default=DEFAULT_CSV_DIR)
+    ap.add_argument("--snapshot", type=Path, default=None, help="심평원 실측 스냅샷 JSON (기본: data/hira_*.json 최신)")
     ap.add_argument("--max-pages", type=int, default=30, help="API 질의당 최대 페이지 수")
     ap.add_argument("--base-date", default=dt.date.today().isoformat(), help="기준일(YYYY-MM-DD)")
     ap.add_argument("--api-timeout", type=int, default=API_TIMEOUT, help="API 요청 1회 타임아웃(초)")

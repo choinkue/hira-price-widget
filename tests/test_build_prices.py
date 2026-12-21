@@ -56,9 +56,9 @@ class FakeApi(BaseHTTPRequestHandler):
             return self._send(200, "<OpenAPI_ServiceResponse><cmmMsgHeader><returnAuthMsg>UNREGISTERED_IP</returnAuthMsg>"
                               "</cmmMsgHeader></OpenAPI_ServiceResponse>", "application/xml")
         # ok: 코드조회 + 항목별 가격 (5개 항목 모두, 항목당 60개 병원)
-        names = {"S1": "대상포진백신 접종(싱그릭스)", "E1": "수면내시경 진정", "U1": "복부초음파",
-                 "V1": "영양수액 주사", "P1": "폐렴구균 예방접종"}
-        base = {"S1": 190000, "E1": 80000, "U1": 85000, "V1": 60000, "P1": 125000}
+        names = {"S1": "대상포진백신 접종(싱그릭스)", "E1": "진정내시경환자관리료", "U1": "복부초음파",
+                 "T1": "갑상선초음파", "P1": "폐렴구균 예방접종"}
+        base = {"S1": 190000, "E1": 80000, "U1": 85000, "T1": 60000, "P1": 125000}
         if "getNonPaymentItemCodeList2" in self.path:
             items = [{"npayKorNm": n, "npayCd": c} for c, n in names.items()]
             return self._send(200, json.dumps({"response": {"header": {"resultCode": "00"},
@@ -200,7 +200,7 @@ class FallbackTests(unittest.TestCase):
         d = json.loads(self.out.read_text(encoding="utf-8"))
         self.assertEqual(d["meta"]["mode"], "api")
         self.assertFalse(d["meta"]["is_sample"])
-        for iid in ("shingles", "endoscopy", "ultrasound", "vitamin", "pneumo"):
+        for iid in ("shingles", "endoscopy", "ultrasound", "thyroid", "pneumo"):
             self.assertEqual(d["national"][iid][3], 60, iid)
         self.assertEqual(d["national"]["shingles"][0], 190000)
 
@@ -216,6 +216,38 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assert_valid()
         self.assertTrue(json.loads(self.out.read_text(encoding="utf-8"))["meta"]["is_sample"])
+
+    # --- hira 스냅샷 모드 ---------------------------------------------------
+    def test_hira_mode_writes_real_data_from_bundled_snapshot(self):
+        r = run(self.out, "--mode", "hira", key=None)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assert_valid()
+        d = json.loads(self.out.read_text(encoding="utf-8"))
+        self.assertEqual(d["meta"]["mode"], "hira")
+        self.assertFalse(d["meta"]["is_sample"])
+        self.assertEqual(d["meta"]["pub_ym"], "202608")
+        self.assertEqual(d["meta"]["base_date"], "2026-08")
+        self.assertEqual([i["id"] for i in d["items"]], ["shingles", "endoscopy", "ultrasound", "thyroid", "pneumo"])
+        self.assertIn("전남광주", d["sido_order"])
+        for iid in ("shingles", "endoscopy", "ultrasound", "thyroid", "pneumo"):
+            n = d["national"][iid]
+            self.assertEqual(len(n), 4)
+            self.assertGreater(n[3], 100, iid)
+            self.assertTrue(n[0] <= n[1] <= n[2], iid)
+
+    def test_hira_mode_missing_snapshot_falls_back_and_exits_zero(self):
+        r = run(self.out, "--mode", "hira", "--snapshot", str(self.dir / "nope.json"), key=None)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assert_valid()
+        self.assertTrue(json.loads(self.out.read_text(encoding="utf-8"))["meta"]["is_sample"])
+
+    def test_hira_snapshot_validates_avg_between_min_max(self):
+        snap = bp.load_snapshot(bp.find_snapshot())
+        self.assertEqual(snap["meta"]["pub_ym"], "202608")
+        for iid, regs in snap["regions"].items():
+            for sido, v in regs.items():
+                for g, st in v["sgg"].items():
+                    self.assertTrue(st[0] <= st[1] <= st[2], f"{iid}/{sido}/{g}: {st}")
 
     # --- 옵션 ---------------------------------------------------------------
     def test_strict_flag_returns_one_on_fallback(self):
