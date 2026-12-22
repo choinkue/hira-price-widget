@@ -7,49 +7,120 @@
 <title>내과 비급여 시세 조회 | 내과 건강노트</title>
 <style>
   :root{
-    --navy:#0f2942; --ink:#16233a; --muted:#4b5563; --line:#cfd9e6;
-    --soft:#f2f6fb; --accent:#0b6b57; --accent-bg:#e8f7f1; --gold:#b45309; --gold-bg:#fff7e6;
-    --red:#b42318; --red-bg:#fef2f2;
+    --ink:#14322d; --muted:#4b6460; --line:#cfe4de; --line-soft:#e2f0ec;
+    --soft:#f1faf6; --sky-soft:#e6f2fb;
+    --brand:#0b7a63; --brand-dark:#075a49; --brand-soft:#e2f6ef;
+    --sky:#1a75b8; --gold:#9a5b05; --gold-bg:#fff4df; --gold-line:#f0c987;
+    --red:#a5321c; --red-bg:#fdeeea;
   }
   *{box-sizing:border-box}
   [hidden]{display:none !important}
-  html,body{margin:0;padding:0;background:#fff}
-  body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);font-size:18px;line-height:1.45;-webkit-text-size-adjust:100%}
-  #app{max-width:680px;margin:0 auto;padding:0}
-  .w{max-width:680px;margin:0 auto;padding:14px 12px 16px;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
-  .w-title{margin:0;font-size:24px;line-height:1.28;font-weight:800;color:var(--navy);letter-spacing:-.02em}
-  .w-sub{margin:6px 0 0;font-size:17px;color:var(--muted);line-height:1.45}
-  .w-q{margin:16px 0 7px;font-size:18px;font-weight:800;color:var(--navy);line-height:1.3}
-  .w-q b{display:inline-block;min-width:26px;height:26px;line-height:26px;margin-right:6px;border-radius:999px;background:var(--navy);color:#fff;font-size:15px;text-align:center;vertical-align:2px}
-  select{display:block;width:100%;min-width:0;height:56px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--navy);font-family:inherit;font-size:19px;font-weight:800;text-overflow:ellipsis}
-  select:focus-visible{outline:none;border-color:var(--accent);background:#fff}
-  select:disabled{background:#eef1f5;color:#6b7280}
+  html,body{margin:0;padding:0;background:transparent}
+  body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);font-size:18px;line-height:1.5;-webkit-text-size-adjust:100%}
+  #app{max-width:700px;margin:0 auto;padding:8px 6px 10px}
+  .w{max-width:680px;margin:0 auto;padding:20px 16px 18px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,#ffffff 0%,#f6fcfa 100%);overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 4px 18px rgba(11,122,99,.07)}
+  .w-eyebrow{display:inline-block;margin:0 0 6px;padding:3px 11px;border-radius:999px;background:var(--brand-soft);color:var(--brand-dark);font-size:14px;font-weight:800}
+  .w-title{margin:0;font-size:23px;line-height:1.3;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+  .w-sub{margin:6px 0 0;font-size:17px;color:var(--muted);line-height:1.5}
+  .w-sub b{color:var(--brand-dark)}
+
+  .w-quick{margin:14px 0 4px;padding:13px 13px 12px;border:1px solid #bfe6d9;border-radius:18px;background:linear-gradient(135deg,#e9f9f2 0%,#e8f4fc 100%)}
+  .w-quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .w-quick-title{margin:0;font-size:15px;font-weight:800;color:var(--brand-dark)}
+  .w-ghost{flex:0 0 auto;min-height:44px;padding:0 13px;border:1.5px solid #a9d8ca;border-radius:999px;background:#fff;color:var(--brand-dark);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .w-quick-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .w-quick-chips button{flex:1 1 auto;min-height:48px;padding:6px 12px;border:1.5px solid #9fd4c4;border-radius:999px;background:#fff;color:var(--brand-dark);font-family:inherit;font-size:15px;font-weight:800;line-height:1.3;cursor:pointer}
+  .w-quick-chips button.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
+
+  .w-q{margin:18px 0 7px;font-size:18px;font-weight:800;color:var(--ink);line-height:1.3}
+  .w-q b{display:inline-block;min-width:26px;height:26px;line-height:26px;margin-right:6px;border-radius:999px;background:var(--brand);color:#fff;font-size:15px;text-align:center;vertical-align:2px}
+  select{display:block;width:100%;min-width:0;height:58px;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font-family:inherit;font-size:18px;font-weight:800;text-overflow:ellipsis}
+  select:focus-visible{outline:none;border-color:var(--brand)}
+  select:disabled{background:#eef4f2;color:#6b7280}
   .w-gap{margin-top:8px}
-  .w-hero{margin-top:16px;padding:16px 16px 15px;border-radius:16px;background:var(--navy);color:#fff}
-  .w-hero-label{margin:0;font-size:17px;font-weight:700;color:rgba(255,255,255,.85)}
+
+  .w-hero{margin-top:18px;padding:16px 16px 15px;border-radius:18px;background:linear-gradient(135deg,#0a6b57 0%,#0b7780 60%,#1565a0 100%);color:#fff;box-shadow:0 6px 18px rgba(11,122,99,.22)}
+  .w-hero-label{margin:0;font-size:16px;font-weight:700;color:rgba(255,255,255,.9)}
   .w-hero-value{margin:2px 0 0;font-size:clamp(30px,8vw,40px);line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
-  .w-hero-line{margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.22);font-size:18px;font-weight:700;line-height:1.45;color:#fff}
-  .w-hero-line em{font-style:normal;color:#7de3c4}
-  .w-hero-line em.up{color:#ffd38a}
-  .w-rows{margin:12px 0 0;padding:4px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
-  .w-rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+  .w-hero-line{margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.25);font-size:17px;font-weight:700;line-height:1.5;color:#fff}
+
+  /* 가격 범위 막대 */
+  .w-range{margin-top:14px}
+  .w-range-bar{position:relative;height:20px;border-radius:999px;background:#e3efeb}
+  .w-range-band{position:absolute;top:0;bottom:0;border-radius:999px;background:#bfe6d7}
+  .w-range-avg{position:absolute;top:50%;width:20px;height:20px;margin-left:-10px;transform:translateY(-50%);border-radius:50%;background:var(--brand);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--brand)}
+  .w-range-nat{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--sky)}
+  .w-range-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px;font-weight:700;color:var(--muted)}
+  .w-range-legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+  .dot-avg{background:var(--brand)}
+  .dot-nat{background:var(--sky)}
+  .w-range-ends{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .w-rows{margin:14px 0 0;padding:4px 14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+  .w-rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 0;border-top:1px solid var(--line-soft)}
   .w-rows>div:first-child{border-top:0}
-  .w-rows dt{font-size:17px;color:var(--muted);font-weight:600}
-  .w-rows dd{margin:0;font-size:20px;font-weight:800;color:var(--navy);text-align:right;font-variant-numeric:tabular-nums}
-  .w-msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:17px;font-weight:700;line-height:1.45}
-  .w-msg.ok{background:var(--accent-bg);color:#0a5a49}
+  .w-rows dt{font-size:16px;color:var(--muted);font-weight:600}
+  .w-rows dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  .w-rows>div:nth-child(2) dd{color:var(--brand-dark)}
+  .w-msg{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:16px;font-weight:700;line-height:1.45}
+  .w-msg.ok{background:var(--brand-soft);color:#0a5a49}
   .w-msg.warn{background:var(--gold-bg);color:#8a4b06}
-  .w-foot{margin:10px 2px 0;font-size:15px;line-height:1.55;color:#6b7280}
-  .w-foot b{color:var(--navy)}
+
+  .w-now{margin-top:14px;padding:14px 14px 13px;border-radius:16px;background:var(--sky-soft);border:1px solid #b8d9f0}
+  .w-now-title{margin:0 0 4px;font-size:15px;font-weight:800;color:#145a8e}
+  .w-now p:last-child{margin:0;font-size:17px;font-weight:700;line-height:1.5;color:#123a52}
+
+  .w-share-btn{display:block;width:100%;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer}
+  .w-share-btn:hover{background:var(--brand-dark)}
+  .w-share-feedback{margin:8px 0 0;min-height:0;font-size:15px;font-weight:800;color:var(--brand-dark);text-align:center}
+
+  .w-more{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft);overflow:hidden}
+  .w-more summary{display:flex;align-items:center;min-height:54px;padding:0 14px;font-size:16px;font-weight:800;color:var(--brand-dark);cursor:pointer;list-style:none}
+  .w-more summary::-webkit-details-marker{display:none}
+  .w-more summary::after{content:"＋";margin-left:auto;font-size:20px;font-weight:800;color:var(--muted)}
+  .w-more[open] summary::after{content:"－"}
+  .w-more-body{padding:2px 14px 14px;background:#fff;border-top:1px solid var(--line);font-size:16px;line-height:1.6;color:#374151}
+  .w-foot{margin:14px 2px 0;font-size:14px;line-height:1.6;color:#64748b}
+  .w-foot b{color:var(--ink)}
+
+  .w-related{margin-top:18px;padding-top:4px}
+  .w-related h2{margin:0 0 9px;font-size:16px;font-weight:800;color:var(--brand-dark)}
+  .w-related a{display:flex;align-items:center;gap:12px;min-height:62px;padding:9px 12px;margin-top:8px;border:1px solid var(--line);border-radius:16px;background:#f8fcfa;color:var(--ink);text-decoration:none}
+  .w-related a:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .w-related .ico{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--brand-soft);font-size:19px}
+  .w-related .txt{display:flex;flex-direction:column;min-width:0}
+  .w-related .txt b{font-size:16px;color:var(--brand-dark);line-height:1.35}
+  .w-related .txt small{font-size:14px;color:var(--muted);line-height:1.4}
+  .w-related a::after{content:"›";margin-left:auto;color:var(--brand);font-size:22px;font-weight:800}
+
+  @media (max-width:359px){
+    .w{padding:16px 12px 14px}
+    .w-title{font-size:21px}
+    .w-quick-chips button{flex-basis:100%}
+  }
 </style>
 </head>
 <body>
 <div id="app">
-  <main class="w">
+  <main class="w" id="hira-root">
     <header>
+      <p class="w-eyebrow">내과 건강노트 · 비급여 시세</p>
       <h1 class="w-title">내과 비급여 시세, 얼마일까요?</h1>
-      <p class="w-sub">시술 하나와 지역만 고르면 평균 가격을 바로 알려드려요.</p>
+      <p class="w-sub">시술 하나와 사는 지역만 고르면 <b>평균 가격</b>을 바로 알려드려요.</p>
     </header>
+
+    <section class="w-quick" aria-label="생활 예시로 바로 보기">
+      <div class="w-quick-head">
+        <p class="w-quick-title">내 상황과 비슷한 걸 눌러 보세요</p>
+        <button type="button" class="w-ghost" id="reset">새로 입력</button>
+      </div>
+      <div class="w-quick-chips" role="group" aria-label="생활 예시">
+        <button type="button" data-preset="shingles" data-sido="" data-sgg="">60대 부모님 대상포진</button>
+        <button type="button" data-preset="endoscopy" data-sido="서울" data-sgg="">40대 직장인 수면내시경</button>
+        <button type="button" data-preset="thyroid" data-sido="" data-sgg="">50대 갑상선 초음파</button>
+      </div>
+    </section>
 
     <p class="w-q" id="lbl-item"><b>1</b>어떤 시술이 궁금한가요?</p>
     <select id="item" aria-labelledby="lbl-item"></select>
@@ -64,6 +135,19 @@
       <p class="w-hero-line" id="line">-</p>
     </section>
 
+    <div class="w-range" id="range" aria-hidden="true" hidden>
+      <div class="w-range-bar">
+        <span class="w-range-band" id="range-band"></span>
+        <span class="w-range-avg" id="range-avg"></span>
+        <span class="w-range-nat" id="range-nat"></span>
+      </div>
+      <div class="w-range-legend">
+        <span><i class="dot dot-avg"></i>이 지역 평균</span>
+        <span><i class="dot dot-nat"></i>전국 평균</span>
+      </div>
+      <div class="w-range-ends"><span id="range-min"></span><span id="range-max"></span></div>
+    </div>
+
     <dl class="w-rows" aria-live="polite">
       <div><dt>가장 싼 곳</dt><dd id="min">-</dd></div>
       <div><dt>평균</dt><dd id="avg2">-</dd></div>
@@ -73,7 +157,34 @@
     <p class="w-msg warn" id="sample-banner" hidden>지금 보이는 가격은 샘플(추정)이에요. 실제 병원 가격과 다를 수 있어요.</p>
     <p class="w-msg ok" id="n" hidden></p>
 
+    <div class="w-now">
+      <p class="w-now-title">그래서 지금 뭐 하면 되나요?</p>
+      <p id="action">-</p>
+    </div>
+
+    <button type="button" class="w-share-btn" id="copy">📋 가족에게 보내기 (결과 복사)</button>
+    <p class="w-share-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+
+    <details class="w-more">
+      <summary>이 가격은 어떻게 모은 건가요?</summary>
+      <div class="w-more-body">
+        <p>건강보험심사평가원에 병원이 직접 신고한 <b>비급여 가격</b>을 시·도·시군구별로 모아 평균을 냈어요. 병원마다 비급여 가격은 다르니 진료 전에 전화로 확인하세요. 영수증은 실손보험 청구에 챙겨 두면 좋아요.</p>
+      </div>
+    </details>
+
     <p class="w-foot"><b>기준일</b> <span id="asof">-</span> · <b>출처</b> <span id="source">-</span><br><span id="note"></span><br><b>참고</b> 병원마다 가격이 다르므로 진료 전에 전화로 확인하세요. <span id="unit"></span></p>
+
+    <section class="w-related" aria-label="함께 쓰면 좋은 건강 위젯">
+      <h2>이어서 써 보세요</h2>
+      <a href="https://choinkue.github.io/medical-cost-widget/widget.html" target="_blank" rel="noopener noreferrer">
+        <span class="ico">💊</span>
+        <span class="txt"><b>병원비 실손보험 환급 계산기</b><small>실손보험 타고 실제로 얼마 내는지</small></span>
+      </a>
+      <a href="https://choinkue.github.io/nhis-refund-widget/" target="_blank" rel="noopener noreferrer">
+        <span class="ico">🏥</span>
+        <span class="txt"><b>본인부담상한제 환급 간이 조회</b><small>1년 병원비가 상한액을 넘었는지 3초 확인</small></span>
+      </a>
+    </section>
   </main>
 </div>
 <script src="widget.js"></script>
