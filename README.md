@@ -92,3 +92,7 @@ node tests/pages_layout.cjs http://127.0.0.1:8765   # 고정 페이지 반응형
 ## 5. 위젯 옵션
 `widget.html?item=shingles&sido=서울&sgg=강남구` 처럼 초기 선택 지정 가능
 (item: `shingles` `endoscopy` `ultrasound` `thyroid` `pneumo`). 글마다 다른 기본값을 쓰려면 스니펫의 `src` 에 붙이면 됩니다.
+
+## 📌 내과 건강노트
+
+- <a href="https://health-liver.tistory.com/entry/national-checkup-deadline-dec31-2026">국가건강검진 12월 31일 마감, 미루면 생기는 불이익과 예약 팁</a>
